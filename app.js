@@ -129,17 +129,23 @@
   };
 
   const recipes = [
-    { id: "linsen-quinoa", name: "Linsen-Quinoa-Bowl", description: "Sättigende Linsen, buntes Gemüse und frische Kräuter.", ingredients: ["Rote Linsen", "Quinoa", "Tomaten", "Babyspinat", "Zitrone", "Petersilie"], allergens: [], time: "25 Min.", tags: ["Linsen", "Quinoa", "Tomaten", "Spinat", "Zitrone"] },
-    { id: "vollkorn-couscous", name: "Vollkorn-Couscous mit Gemüse", description: "Ein bunter Couscous-Teller mit Kichererbsen und Ofengemüse.", ingredients: ["Vollkorn-Couscous", "Kichererbsen", "Zucchini", "Paprika", "Zitrone", "Minze"], allergens: ["Gluten"], time: "25 Min.", tags: ["Couscous", "Kichererbsen", "Zucchini", "Paprika", "Zitrone"] },
-    { id: "ofenkartoffel-quark", name: "Ofenkartoffel mit Kräuterquark", description: "Knusprige Kartoffel mit cremigem Quark und knackigem Salat.", ingredients: ["Kartoffeln", "Magerquark", "Schnittlauch", "Gurke", "Blattsalat"], allergens: ["Milch"], time: "45 Min.", tags: ["Kartoffeln", "Quark", "Gurke", "Kräuter"] },
-    { id: "kichererbsen-curry", name: "Mildes Kichererbsen-Curry", description: "Wärmendes Curry mit Kichererbsen, Spinat und Kokosmilch.", ingredients: ["Kichererbsen", "Kokosmilch", "Tomaten", "Babyspinat", "Vollkornreis", "Ingwer"], allergens: [], time: "30 Min.", tags: ["Kichererbsen", "Kokos", "Tomaten", "Spinat", "Reis"] },
-    { id: "lachs-gemuese", name: "Lachs mit Ofengemüse", description: "Lachsfilet mit buntem Gemüse und Zitronen-Kräuter-Dressing.", ingredients: ["Lachs", "Süßkartoffel", "Brokkoli", "Zitrone", "Olivenöl"], allergens: ["Fisch"], time: "35 Min.", tags: ["Lachs", "Süßkartoffel", "Brokkoli", "Zitrone"] },
-    { id: "gemuese-feta", name: "Buntes Ofengemüse mit Feta", description: "Saisonales Gemüse aus dem Ofen, dazu würziger Feta.", ingredients: ["Zucchini", "Paprika", "Kirschtomaten", "Feta", "Thymian"], allergens: ["Milch"], time: "35 Min.", tags: ["Zucchini", "Paprika", "Tomaten", "Feta"] },
-    { id: "tofu-gemuese", name: "Tofu-Gemüse-Pfanne", description: "Knuspriger Tofu mit knackigem Gemüse und Vollkornreis.", ingredients: ["Tofu", "Brokkoli", "Karotten", "Vollkornreis", "Sesam"], allergens: ["Soja", "Sesam"], time: "25 Min.", tags: ["Tofu", "Brokkoli", "Karotten", "Reis", "Sesam"] },
-    { id: "bohnen-tomaten-suppe", name: "Weiße-Bohnen-Tomatensuppe", description: "Eine herzhafte Suppe mit weißen Bohnen und frischem Basilikum.", ingredients: ["Weiße Bohnen", "Tomaten", "Karotten", "Zwiebeln", "Basilikum"], allergens: [], time: "30 Min.", tags: ["Bohnen", "Tomaten", "Karotten", "Basilikum"] },
-    { id: "buchweizen-pfannkuchen", name: "Buchweizen-Pfannkuchen", description: "Herzhafte Pfannkuchen mit Spinat und frischen Tomaten.", ingredients: ["Buchweizenmehl", "Ei", "Milch", "Babyspinat", "Tomaten"], allergens: ["Ei", "Milch"], time: "20 Min.", tags: ["Buchweizen", "Ei", "Spinat", "Tomaten"] },
-    { id: "joghurt-obst", name: "Joghurt mit Obst und Nüssen", description: "Ein schnelles Frühstück mit Naturjoghurt, Obst und Nuss-Topping.", ingredients: ["Naturjoghurt", "Beeren", "Apfel", "Walnüsse", "Leinsamen"], allergens: ["Milch", "Nüsse"], time: "10 Min.", tags: ["Joghurt", "Beeren", "Apfel", "Nüsse"] },
+    { id: "linsen-quinoa", name: "Linsen-Quinoa-Bowl", description: "Mit frischem Spinat, Tomaten und Zitronen-Kräuter-Dressing.", ingredients: ["120 g rote Linsen", "120 g Quinoa", "200 g Kirschtomaten", "60 g Babyspinat", "1 Zitrone", "2 EL Olivenöl", "300 ml Gemüsebrühe"], instructions: ["Quinoa abspülen und nach Packungsangabe garen. Linsen in Gemüsebrühe 10–12 Minuten weich kochen und abgießen.", "Tomaten halbieren und Spinat waschen. Zitrone auspressen und den Saft mit Olivenöl verrühren.", "Quinoa, Linsen, Tomaten und Spinat auf zwei Schalen verteilen und mit dem Dressing beträufeln."], allergens: [], time: "25 Min.", colors: ["#8b654b", "#7d9d65", "#dc7658"], tags: ["Linsen", "Quinoa", "Tomaten", "Spinat", "Zitrone"] },
+    { id: "vollkorn-couscous", name: "Vollkorn-Couscous mit Gemüse", description: "Mit Kichererbsen, gebratener Paprika und frischer Minze.", ingredients: ["150 g Vollkorn-Couscous", "1 Dose Kichererbsen (240 g Abtropfgewicht)", "1 Zucchini", "1 rote Paprika", "1 Zitrone", "1 EL Olivenöl", "1 Handvoll Minze"], instructions: ["Couscous in eine Schüssel geben, mit 180 ml kochendem Wasser übergießen und zugedeckt 5 Minuten quellen lassen.", "Zucchini und Paprika würfeln. In Olivenöl 8–10 Minuten anbraten, Kichererbsen abspülen und kurz mit erwärmen.", "Couscous mit einer Gabel auflockern. Gemüse, Zitronensaft und gehackte Minze untermischen."], allergens: ["Gluten"], time: "25 Min.", colors: ["#d5a74e", "#6f925e", "#d66c4e"], tags: ["Couscous", "Kichererbsen", "Zucchini", "Paprika", "Zitrone"] },
+    { id: "ofenkartoffel-quark", name: "Ofenkartoffel mit Kräuterquark", description: "Mit Schnittlauchquark und knackigem Gurkensalat.", ingredients: ["2 große Kartoffeln (ca. 500 g)", "250 g Magerquark", "2 EL Milch", "½ Gurke", "1 Bund Schnittlauch", "1 EL Olivenöl", "1 EL Zitronensaft"], instructions: ["Backofen auf 200 °C Ober-/Unterhitze vorheizen. Kartoffeln waschen, mehrfach einstechen und 45–55 Minuten backen.", "Quark mit Milch cremig rühren. Schnittlauch in Röllchen schneiden und unterheben.", "Gurke in Scheiben schneiden und mit Olivenöl und Zitronensaft mischen. Kartoffeln aufschneiden und mit Kräuterquark servieren."], allergens: ["Milch"], time: "55 Min.", colors: ["#c89452", "#8da368", "#f0e2c7"], tags: ["Kartoffeln", "Quark", "Gurke", "Kräuter"] },
+    { id: "kichererbsen-curry", name: "Mildes Kichererbsen-Curry", description: "Cremiges Kokos-Curry mit Spinat und Vollkornreis.", ingredients: ["1 Dose Kichererbsen (240 g Abtropfgewicht)", "200 ml Kokosmilch", "1 Dose gehackte Tomaten (400 g)", "100 g Babyspinat", "150 g Vollkornreis", "1 TL geriebener Ingwer", "1 TL mildes Currypulver"], instructions: ["Reis nach Packungsangabe garen. Kichererbsen abspülen und abtropfen lassen.", "Ingwer und Currypulver in einem Topf kurz erwärmen. Tomaten, Kokosmilch und Kichererbsen dazugeben und 15 Minuten köcheln lassen.", "Spinat unterrühren und zusammenfallen lassen. Curry abschmecken und mit Reis servieren."], allergens: [], time: "30 Min.", colors: ["#d99b48", "#719060", "#c65f43"], tags: ["Kichererbsen", "Kokos", "Tomaten", "Spinat", "Reis"] },
+    { id: "lachs-gemuese", name: "Lachs mit Ofengemüse", description: "Mit Süßkartoffel, Brokkoli und frischer Zitrone.", ingredients: ["2 Lachsfilets (je ca. 125 g)", "1 Süßkartoffel (ca. 350 g)", "1 kleiner Brokkoli", "1 Zitrone", "2 EL Olivenöl", "1 TL getrockneter Thymian"], instructions: ["Backofen auf 200 °C Ober-/Unterhitze vorheizen. Süßkartoffel würfeln und Brokkoli in Röschen teilen.", "Gemüse mit 1 EL Olivenöl mischen und 15 Minuten auf einem Blech backen.", "Lachs mit restlichem Öl, Zitronensaft und Thymian würzen. Zum Gemüse legen und weitere 12–15 Minuten garen, bis der Fisch durch ist."], allergens: ["Fisch"], time: "35 Min.", colors: ["#e28158", "#78a06b", "#dbb66a"], tags: ["Lachs", "Süßkartoffel", "Brokkoli", "Zitrone"] },
+    { id: "gemuese-feta", name: "Buntes Ofengemüse mit Feta", description: "Saisonales Gemüse mit würzigem Feta und Thymian.", ingredients: ["1 Zucchini", "1 rote Paprika", "200 g Kirschtomaten", "150 g Feta", "2 EL Olivenöl", "1 TL Thymian", "1 kleine rote Zwiebel"], instructions: ["Backofen auf 200 °C Ober-/Unterhitze vorheizen. Zucchini und Paprika in Stücke, Zwiebel in Spalten schneiden.", "Gemüse und Tomaten mit Olivenöl und Thymian mischen. Auf einem Blech 20 Minuten backen.", "Feta darüberbröseln und weitere 8–10 Minuten backen. Dazu passt Brot oder Couscous."], allergens: ["Milch"], time: "35 Min.", colors: ["#71976a", "#db6d4e", "#e4c274"], tags: ["Zucchini", "Paprika", "Tomaten", "Feta"] },
+    { id: "tofu-gemuese", name: "Tofu-Gemüse-Pfanne", description: "Knuspriger Tofu mit Brokkoli, Karotten und Vollkornreis.", ingredients: ["200 g Naturtofu", "1 kleiner Brokkoli", "2 Karotten", "150 g Vollkornreis", "1 EL Sesam", "1 EL Sojasauce", "1 EL Rapsöl"], instructions: ["Reis nach Packungsangabe garen. Tofu trocken tupfen und in Würfel schneiden.", "Öl in einer Pfanne erhitzen und Tofu rundherum goldbraun braten. Karotten in Scheiben und Brokkoli in kleine Röschen teilen.", "Gemüse 6–8 Minuten mitbraten. Sojasauce und Sesam unterrühren und mit Reis servieren."], allergens: ["Soja", "Sesam"], time: "25 Min.", colors: ["#d59b57", "#7b9b66", "#dfb56b"], tags: ["Tofu", "Brokkoli", "Karotten", "Reis", "Sesam"] },
+    { id: "bohnen-tomaten-suppe", name: "Weiße-Bohnen-Tomatensuppe", description: "Herzhaft mit Karotten, Basilikum und knusprigem Brot.", ingredients: ["1 Dose weiße Bohnen (240 g Abtropfgewicht)", "1 Dose gehackte Tomaten (400 g)", "2 Karotten", "1 Zwiebel", "500 ml Gemüsebrühe", "1 EL Olivenöl", "½ Bund Basilikum"], instructions: ["Zwiebel würfeln und Karotten in Scheiben schneiden. Beides in Olivenöl 5 Minuten anschwitzen.", "Tomaten, Gemüsebrühe und abgespülte Bohnen hinzufügen. 15 Minuten köcheln lassen.", "Mit Salz und Pfeffer abschmecken. Basilikumblätter darübergeben und mit Brot servieren."], allergens: [], time: "30 Min.", colors: ["#c95f48", "#dcaa68", "#779361"], tags: ["Bohnen", "Tomaten", "Karotten", "Basilikum"] },
+    { id: "buchweizen-pfannkuchen", name: "Buchweizen-Pfannkuchen", description: "Herzhaft gefüllt mit Spinat und frischen Tomaten.", ingredients: ["100 g Buchweizenmehl", "2 Eier", "200 ml Milch", "100 ml Wasser", "100 g Babyspinat", "150 g Tomaten", "1 TL Öl"], instructions: ["Buchweizenmehl, Eier, Milch und Wasser zu einem glatten Teig verrühren und 10 Minuten ruhen lassen.", "Tomaten würfeln. Spinat in einer Pfanne kurz zusammenfallen lassen und die Tomaten untermischen.", "Öl portionsweise erhitzen und aus dem Teig zwei Pfannkuchen backen. Mit der Spinat-Tomaten-Mischung füllen."], allergens: ["Ei", "Milch"], time: "25 Min.", colors: ["#d2a35e", "#779365", "#d66c4d"], tags: ["Buchweizen", "Ei", "Spinat", "Tomaten"] },
+    { id: "joghurt-obst", name: "Joghurt mit Obst und Nüssen", description: "Ein schnelles Frühstück mit Beeren, Apfel und Leinsamen.", ingredients: ["300 g Naturjoghurt", "150 g Beeren", "1 Apfel", "20 g Walnüsse", "1 EL Leinsamen", "1 TL Honig (optional)"], instructions: ["Apfel waschen, entkernen und in kleine Würfel schneiden. Beeren vorsichtig waschen.", "Joghurt auf zwei Schalen verteilen und Apfel sowie Beeren daraufgeben.", "Walnüsse grob hacken und mit Leinsamen und nach Wunsch Honig darüberstreuen."], allergens: ["Milch", "Nüsse"], time: "10 Min.", colors: ["#eee1c8", "#cf6681", "#83a365"], tags: ["Joghurt", "Beeren", "Apfel", "Nüsse"] },
   ];
+
+  function recipeIllustration(colors) {
+    const [first, second, third] = colors;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 300"><defs><linearGradient id="bg" x2="1" y2="1"><stop stop-color="#f3eee4"/><stop offset="1" stop-color="#e4ecdf"/></linearGradient><radialGradient id="plate"><stop stop-color="#fff"/><stop offset="1" stop-color="#e9e9df"/></radialGradient><filter id="shadow" x="-.2" y="-.2" width="1.4" height="1.5"><feDropShadow dx="0" dy="7" stdDeviation="9" flood-color="#52624f" flood-opacity=".18"/></filter></defs><rect width="640" height="300" fill="url(#bg)"/><circle cx="320" cy="150" r="118" fill="#d8cbb7" opacity=".34"/><circle cx="320" cy="143" r="112" fill="url(#plate)" filter="url(#shadow)"/><circle cx="320" cy="143" r="88" fill="#f8f6ef"/><path d="M259 103c16-16 36-13 42 2 6 14-13 31-31 31-18 0-25-18-11-33Z" fill="${first}"/><path d="M328 91c15-12 34-3 32 12-1 16-22 24-37 18-14-6-10-21 5-30Z" fill="${second}"/><path d="M371 133c14-10 33-3 32 12-2 17-22 23-37 16-14-7-10-19 5-28Z" fill="${third}"/><path d="M282 169c13-13 32-7 32 8 0 16-20 27-35 22-16-5-11-18 3-30Z" fill="${third}"/><path d="M335 183c13-13 32-8 35 7 3 16-16 28-32 25-16-3-17-18-3-32Z" fill="${first}"/><circle cx="306" cy="139" r="8" fill="${third}"/><circle cx="354" cy="117" r="7" fill="${first}"/><circle cx="292" cy="194" r="6" fill="${second}"/><path d="M104 79c15-13 28-9 31 2-9 11-21 16-34 12 0-5 1-10 3-14Zm416 112c13-12 25-10 31 0-8 11-19 17-33 14 0-5 0-10 2-14Z" fill="${second}" opacity=".72"/><circle cx="156" cy="213" r="6" fill="${third}" opacity=".7"/><circle cx="485" cy="75" r="5" fill="${first}" opacity=".65"/></svg>`;
+    return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg)}`;
+  }
 
   const normalizeFood = (value) => String(value ?? "").trim().toLocaleLowerCase("de-DE")
     .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
@@ -158,7 +164,7 @@
   function recipeIsAllergen(recipe, allergy) {
     const aliases = {
       gluten: ["gluten", "weizen", "roggen", "gerste", "dinkel"],
-      milch: ["milch", "quark", "feta", "joghurt"],
+      milch: ["quark", "feta", "joghurt", "butter", "sahne", "käse"],
       ei: ["ei", "eier"],
       erdnusse: ["erdnuss"],
       nusse: ["nuss", "mandel", "walnuss", "haselnuss", "cashew", "pistazie", "pekannuss", "macadamia"],
@@ -169,7 +175,8 @@
     };
     const key = normalizeFood(allergy);
     const matches = aliases[key] || [key];
-    return matches.some((term) => recipeContains(recipe, term));
+    return recipe.allergens.some((allergen) => normalizeFood(allergen) === key)
+      || matches.some((term) => recipeContains(recipe, term));
   }
 
   function recipeScore(recipe, preferences) {
@@ -220,6 +227,11 @@
       const feedback = state.settings.recipeFeedback[recipe.id] || {};
       const card = document.createElement("article");
       card.className = "recipe-card";
+      const image = document.createElement("img");
+      image.className = "recipe-image";
+      image.src = recipeIllustration(recipe.colors);
+      image.alt = `Illustration: ${recipe.name}`;
+      image.loading = "lazy";
       const top = document.createElement("div");
       top.className = "recipe-card-top";
       const icon = document.createElement("span");
@@ -238,6 +250,16 @@
       const ingredients = document.createElement("p");
       ingredients.className = "recipe-ingredients";
       ingredients.textContent = `Zutaten: ${recipe.ingredients.join(", ")}`;
+      const instructionHeading = document.createElement("h4");
+      instructionHeading.className = "recipe-instruction-heading";
+      instructionHeading.textContent = "So geht’s";
+      const instructions = document.createElement("ol");
+      instructions.className = "recipe-instructions";
+      for (const step of recipe.instructions) {
+        const item = document.createElement("li");
+        item.textContent = step;
+        instructions.append(item);
+      }
       const allergenInfo = document.createElement("p");
       allergenInfo.className = "recipe-allergens";
       allergenInfo.textContent = recipe.allergens.length
@@ -279,7 +301,7 @@
       tried.dataset.recipeId = recipe.id;
       tried.textContent = feedback.tried ? "✓ Probiert" : "Zum Probieren merken";
       actions.append(like, tried);
-      card.append(top, title, description, ingredients, allergenInfo, ratingLabel, stars, actions);
+      card.append(image, top, title, description, ingredients, instructionHeading, instructions, allergenInfo, ratingLabel, stars, actions);
       container.append(card);
     }
   }
@@ -707,6 +729,24 @@
       state.settings.waterGoal = Number($("#water-goal").value);
       saveState();
       render();
+    });
+    $("#bmi-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      if (!form.reportValidity()) return;
+      const weight = Number($("#bmi-weight").value);
+      const height = Number($("#bmi-height").value) / 100;
+      const bmi = weight / (height * height);
+      const category = bmi < 18.5 ? "unter dem Orientierungsbereich"
+        : bmi < 25 ? "im Orientierungsbereich"
+          : bmi < 30 ? "über dem Orientierungsbereich"
+            : "deutlich über dem Orientierungsbereich";
+      const result = $("#bmi-result");
+      result.textContent = `Dein BMI: ${bmi.toLocaleString("de-DE", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} – ${category} für Erwachsene.`;
+      result.hidden = false;
+    });
+    $("#bmi-form").addEventListener("input", () => {
+      $("#bmi-result").hidden = true;
     });
     $("#step-goal-form").addEventListener("submit", (event) => {
       event.preventDefault();

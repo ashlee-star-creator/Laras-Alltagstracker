@@ -144,6 +144,19 @@
               </form>
               <div id="sleep-entries" class="entry-list compact-list"></div>
             </article>
+
+            <article class="panel module-card full-width">
+              <div class="module-title"><span class="module-icon green-icon" aria-hidden="true">↗</span><div><h2>BMI-Rechner</h2><p>Ein persönlicher Orientierungswert – ganz in deinem Tempo.</p></div></div>
+              <form id="bmi-form" class="form-stack bmi-form">
+                <div class="two-fields">
+                  <div><label for="bmi-weight">Gewicht</label><div class="input-with-unit"><input id="bmi-weight" name="weight" type="number" min="2" max="500" step="0.1" placeholder="z. B. 65" required><span>kg</span></div></div>
+                  <div><label for="bmi-height">Größe</label><div class="input-with-unit"><input id="bmi-height" name="height" type="number" min="20" max="250" step="0.1" placeholder="z. B. 170" required><span>cm</span></div></div>
+                </div>
+                <button class="button button-primary bmi-submit" type="submit">BMI berechnen</button>
+              </form>
+              <p id="bmi-result" class="bmi-result" aria-live="polite" hidden></p>
+              <p class="safety-note">Der BMI ist ein grober Orientierungswert für Erwachsene und keine Diagnose. Er berücksichtigt zum Beispiel die Muskelmasse nicht und ist für Kinder, Jugendliche und Schwangere nicht geeignet.</p>
+            </article>
           </div>
         </section>
 
@@ -249,9 +262,8 @@
             </form>
             <p class="safety-note">Wichtig: Bitte prüfe bei Allergien immer selbst Zutatenlisten und mögliche Spuren. Die Vorschläge und Filter können keine Sicherheit vor allergischen Reaktionen garantieren.</p>
           </article>
-          <div class="section-heading recipe-heading"><div><p class="eyebrow">FÜR DICH AUSGESUCHT</p><h2>Gesunde Rezeptideen</h2></div><span class="muted small-text">Deine Bewertungen helfen bei künftigen Vorschlägen</span></div>
+          <div class="section-heading recipe-heading"><div><p class="eyebrow">FÜR DICH AUSGESUCHT</p><h2>Rezepte zum Nachkochen</h2></div><span class="muted small-text">Zutaten, Schritte und Illustrationen für jedes Rezept</span></div>
           <div id="recipe-suggestions" class="recipe-grid" aria-live="polite"></div>
-          <article class="panel module-card narrow-panel meal-log-panel">
           <article class="panel module-card narrow-panel">
             <div class="module-title"><span class="module-icon amber-icon" aria-hidden="true">✿</span><div><h2>Mahlzeit oder Rezept</h2><p>Was gab es heute – oder was möchtest du ausprobieren?</p></div></div>
             <form id="meal-form" class="form-stack">

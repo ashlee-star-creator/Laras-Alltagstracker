@@ -10,12 +10,13 @@ Eine deutschsprachige, responsive Web-App zum Festhalten von Alltags- und Gesund
 
 - Startseite mit Tagesüberblick, Gesundheitszielen und täglichen Motivationssprüchen
 - Wasserzufuhr mit anpassbarem Tagesziel und Schlafdauer samt Schlafqualität
+- BMI-Rechner mit Hinweis zur Einordnung als grober Orientierungswert für Erwachsene
 - Stimmung, Stresslevel und Beschwerden/Symptome
 - Koffein, Alkohol, Zigaretten und Bildschirmzeit
 - Medikamenten- und Arztterminnotizen
 - Persönliche Gesundheitsziele mit Erledigt-Status
 - Mahlzeiten, Rezeptideen sowie Bewegung und Sport
-- Gesunde Rezeptvorschläge mit Filtern für Allergien, Abneigungen und Vorlieben; Rezeptideen bewerten, mögen und zum Ausprobieren merken
+- Rezepte mit Illustrationen, Zutatenmengen und Schritt-für-Schritt-Anleitungen; Vorschläge nach Allergien, Abneigungen und Vorlieben filtern und Rezepte bewerten oder merken
 - Bewegungssensor-Schrittzähler mit persönlichem Tagesziel
 - Einzelne Einträge löschen und alle Daten als JSON exportieren
 
