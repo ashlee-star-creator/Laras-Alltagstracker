@@ -13,6 +13,7 @@
       stepsByDate: {},
       recipePreferences: { diet: "Alle", allergies: [], otherAllergies: [], dislikes: [], likes: [] },
       recipeFeedback: {},
+      pet: null,
     },
     logs: Object.fromEntries(categories.map((category) => [category, []])),
   });
@@ -24,6 +25,7 @@
   let aboveStepThreshold = false;
   let lastSensorSaveAt = 0;
   let selectedMeal = "Alle";
+  let weekOffset = 0;
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const todayISO = () => {
@@ -71,6 +73,11 @@
       }
       if (parsed.settings?.recipeFeedback && typeof parsed.settings.recipeFeedback === "object" && !Array.isArray(parsed.settings.recipeFeedback)) {
         fresh.settings.recipeFeedback = parsed.settings.recipeFeedback;
+      }
+      const savedPet = parsed.settings?.pet;
+      if (savedPet && ["Katze", "Hund", "Fuchs", "Hase"].includes(savedPet.type)
+        && typeof savedPet.name === "string" && savedPet.name.trim()) {
+        fresh.settings.pet = { type: savedPet.type, name: savedPet.name.trim().slice(0, 30) };
       }
       for (const category of categories) {
         if (Array.isArray(parsed.logs[category])) fresh.logs[category] = parsed.logs[category];
@@ -674,10 +681,126 @@
     setText("#daily-quote", quotes[Math.floor(now.getTime() / 86400000) % quotes.length]);
   }
 
+  function localDateISO(date) {
+    return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+  }
+
+  function entryCreatedDate(entry) {
+    const date = new Date(entry.createdAt);
+    return Number.isNaN(date.getTime()) ? "" : localDateISO(date);
+  }
+
+  function trackedEntries() {
+    return categories.flatMap((category) => state.logs[category].map((entry) => ({ category, entry })));
+  }
+
+  function renderProgress() {
+    const entries = trackedEntries();
+    const now = new Date();
+    const monday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7) + weekOffset * 7);
+    const end = new Date(monday);
+    end.setDate(end.getDate() + 6);
+    const startISO = localDateISO(monday);
+    const endISO = localDateISO(end);
+    const week = entries.filter(({ category, entry }) => {
+      const date = category === "appointments" ? entryCreatedDate(entry) : entry.date;
+      return typeof date === "string" && date >= startISO && date <= endISO;
+    });
+    const days = new Set(week.map(({ category, entry }) => category === "appointments" ? entryCreatedDate(entry) : entry.date));
+    const water = week.filter(({ category }) => category === "water").reduce((sum, { entry }) => sum + (Number(entry.amount) || 0), 0);
+    const sleep = week.filter(({ category, entry }) => category === "sleep" && Number.isFinite(Number(entry.hours)) && entry.hours !== "");
+    const sleepHours = sleep.reduce((sum, { entry }) => sum + Number(entry.hours), 0);
+    const exercise = week.filter(({ category }) => category === "exercise").reduce((sum, { entry }) => sum + (Number(entry.minutes) || 0), 0);
+    setText("#week-range", `${formatDate(monday, { day: "numeric", month: "long", year: "numeric" })} – ${formatDate(end, { day: "numeric", month: "long", year: "numeric" })}`);
+    $("#week-next").disabled = weekOffset >= 0;
+    setText("#week-entries", formatAmount(week.length));
+    setText("#week-days", formatAmount(days.size));
+    setText("#week-water", formatAmount(water));
+    setText("#week-sleep", sleep.length ? (sleepHours / sleep.length).toLocaleString("de-DE", { maximumFractionDigits: 1 }) : "–");
+    setText("#week-exercise", formatAmount(exercise));
+
+    const activityDates = new Set(entries.map(({ entry }) => entryCreatedDate(entry)).filter(Boolean));
+    const quests = [
+      { category: "water", label: "Wasser notieren" },
+      { category: "mood", label: "Stimmung festhalten" },
+      { category: "exercise", label: "Bewegung festhalten" },
+    ];
+    const completedQuests = new Set(entries.filter(({ category, entry }) =>
+      quests.some((quest) => quest.category === category) && entryCreatedDate(entry))
+      .map(({ category, entry }) => `${entryCreatedDate(entry)}:${category}`));
+    setText("#total-entries", formatAmount(entries.length));
+    setText("#total-days", formatAmount(activityDates.size));
+    setText("#total-quests", formatAmount(completedQuests.size));
+    const xp = entries.length * 10 + completedQuests.size * 20;
+    const level = Math.floor(xp / 100) + 1;
+    setText("#reward-level", formatAmount(level));
+    setText("#reward-xp", formatAmount(xp));
+    setText("#reward-next", `${100 - xp % 100} XP bis zum nächsten Level`);
+    $("#reward-progress").style.width = `${xp % 100}%`;
+    const questList = $("#daily-quests");
+    questList.replaceChildren();
+    for (const quest of quests) {
+      const done = completedQuests.has(`${todayISO()}:${quest.category}`);
+      const row = document.createElement("div");
+      row.className = `quest${done ? " done" : ""}`;
+      row.textContent = `${done ? "✓" : "○"} ${quest.label} · ${done ? "erledigt" : "offen"}`;
+      questList.append(row);
+    }
+    const badges = [
+      { label: "Erster Schritt", detail: "1 Eintrag", earned: entries.length >= 1 },
+      { label: "Dranbleiben", detail: "10 Einträge", earned: entries.length >= 10 },
+      { label: "Dein Weg", detail: "50 Einträge", earned: entries.length >= 50 },
+      { label: "Kleine Momente", detail: "3 Tage mit Einträgen", earned: activityDates.size >= 3 },
+      { label: "Für dich da", detail: "7 Tage mit Einträgen", earned: activityDates.size >= 7 },
+      { label: "Viele kleine Schritte", detail: "30 Tage mit Einträgen", earned: activityDates.size >= 30 },
+    ];
+    const badgeList = $("#reward-badges");
+    badgeList.replaceChildren();
+    for (const badge of badges) {
+      const row = document.createElement("div");
+      row.className = `badge${badge.earned ? " earned" : ""}`;
+      row.textContent = `${badge.earned ? "✦" : "◇"} ${badge.label} · ${badge.detail}${badge.earned ? " – erreicht" : ""}`;
+      badgeList.append(row);
+    }
+    const petStatus = $("#pet-status");
+    petStatus.replaceChildren();
+    if (!state.settings.pet) {
+      petStatus.textContent = "Wähle ein Tier und gib ihm einen Namen.";
+      return;
+    }
+    const icons = { Katze: "🐱", Hund: "🐶", Fuchs: "🦊", Hase: "🐰" };
+    const icon = document.createElement("span");
+    icon.className = "pet-icon";
+    icon.setAttribute("aria-hidden", "true");
+    icon.textContent = icons[state.settings.pet.type];
+    const info = document.createElement("span");
+    const lastDate = [...activityDates].filter((date) => date <= todayISO()).sort().at(-1);
+    if (lastDate) {
+      const daysSince = Math.max(0, Math.round((Date.parse(`${todayISO()}T00:00:00Z`) - Date.parse(`${lastDate}T00:00:00Z`)) / 86400000));
+      const care = Math.max(0, 100 - daysSince * 20);
+      info.textContent = `${state.settings.pet.name} (${state.settings.pet.type}) · Pflegezustand: ${care} %. ${care === 100 ? "Heute gepflegt!" : "Ein neuer Eintrag pflegt deinen Begleiter wieder."}`;
+    } else {
+      info.textContent = `${state.settings.pet.name} (${state.settings.pet.type}) wartet auf deinen ersten Eintrag.`;
+    }
+    petStatus.append(icon, info);
+  }
+
+  function scheduleDailyRefresh() {
+    const tomorrow = new Date();
+    tomorrow.setHours(24, 0, 0, 0);
+    window.setTimeout(() => {
+      renderDate();
+      renderProgress();
+      scheduleDailyRefresh();
+    }, tomorrow.getTime() - Date.now() + 50);
+  }
+
   function render() {
     renderWater();
     renderSummary();
     renderSteps();
+    renderProgress();
     renderRecipes();
     renderGoals("#dashboard-goals", 3);
     renderGoals("#goal-entries");
@@ -732,8 +855,9 @@
       if (active) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     });
-    const titles = { start: "Überblick", routine: "Meine Routine", tagebuch: "Tagebuch", planung: "Planung", ernaehrung: "Ernährung", bewegung: "Bewegung" };
+    const titles = { start: "Überblick", routine: "Meine Routine", tagebuch: "Tagebuch", planung: "Planung", ernaehrung: "Ernährung", bewegung: "Bewegung", fortschritt: "Mein Fortschritt" };
     setText("#page-name", titles[name] || titles.start);
+    if (name === "fortschritt") renderProgress();
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
@@ -820,8 +944,11 @@
   function setup() {
     state = loadState();
     renderDate();
+    scheduleDailyRefresh();
     loadRecipePreferences();
     renderSnacks();
+    $("#pet-type").value = state.settings.pet?.type || "";
+    $("#pet-name").value = state.settings.pet?.name || "";
     $("#sleep-date").value = previousDayISO();
     $("#appointment-date").value = todayISO();
 
@@ -853,6 +980,24 @@
       addEntry("goals", { title: escapeText($("#goal-title").value), done: false });
       form.reset();
     });
+    $("#week-previous").addEventListener("click", () => {
+      weekOffset -= 1;
+      renderProgress();
+    });
+    $("#week-next").addEventListener("click", () => {
+      if (weekOffset < 0) weekOffset += 1;
+      renderProgress();
+    });
+    $("#pet-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const name = $("#pet-name");
+      name.setCustomValidity(name.value.trim() ? "" : "Bitte gib einen Namen ein.");
+      if (!event.currentTarget.reportValidity()) return;
+      state.settings.pet = { type: $("#pet-type").value, name: name.value.trim() };
+      saveState();
+      renderProgress();
+    });
+    $("#pet-name").addEventListener("input", (event) => event.currentTarget.setCustomValidity(""));
     $("#water-goal-form").addEventListener("submit", (event) => {
       event.preventDefault();
       if (!event.currentTarget.reportValidity()) return;
@@ -929,6 +1074,10 @@
     $("#stop-step-counter").addEventListener("click", () => stopStepCounter());
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden") stopStepCounter({ paused: true });
+      if (document.visibilityState === "visible") {
+        renderDate();
+        renderProgress();
+      }
     });
     window.addEventListener("pagehide", saveStepCount);
 
@@ -985,6 +1134,9 @@
       if (!window.confirm("Möchtest du wirklich alle gespeicherten Einträge und Ziele auf diesem Gerät löschen?")) return;
       stopStepCounter();
       state = initialState();
+      $("#pet-form").reset();
+      $("#pet-name").setCustomValidity("");
+      weekOffset = 0;
       try {
         localStorage.removeItem(STORAGE_KEY);
         storageAvailable = true;

@@ -26,6 +26,7 @@
           <button class="nav-link" data-view="planung"><span aria-hidden="true">▤</span> Planung</button>
           <button class="nav-link" data-view="ernaehrung"><span aria-hidden="true">✿</span> Ernährung</button>
           <button class="nav-link" data-view="bewegung"><span aria-hidden="true">↗</span> Bewegung</button>
+          <button class="nav-link" data-view="fortschritt"><span aria-hidden="true">✧</span> Mein Fortschritt</button>
         </nav>
 
         <div class="sidebar-bottom">
@@ -117,6 +118,58 @@
           <div class="panel recent-panel">
             <div class="panel-heading"><div><p class="eyebrow">DEIN WEG</p><h2>Zuletzt festgehalten</h2></div></div>
             <div id="recent-entries" class="entry-list"><p class="empty-state">Deine Einträge werden hier gesammelt.</p></div>
+          </div>
+        </section>
+
+        <section class="view" id="view-fortschritt" aria-labelledby="progress-title" hidden>
+          <div class="page-intro"><p class="eyebrow">DEIN WEG</p><h1 id="progress-title">Mein Fortschritt</h1><p>Ein liebevoller Blick auf deine Einträge – ganz ohne Druck.</p></div>
+          <div class="module-grid">
+            <article class="panel module-card full-width">
+              <div class="panel-heading"><div><p class="eyebrow">DEINE WOCHE</p><h2>Wochenrückblick</h2></div><div class="week-controls"><button type="button" class="button button-secondary" id="week-previous" aria-label="Vorherige Woche">←</button><button type="button" class="button button-secondary" id="week-next" aria-label="Nächste Woche">→</button></div></div>
+              <p id="week-range" class="progress-caption"></p>
+              <div class="progress-stats" aria-live="polite">
+                <div><strong id="week-entries">0</strong><span>Einträge</span></div>
+                <div><strong id="week-days">0</strong><span>aktive Tage</span></div>
+                <div><strong id="week-water">0</strong><span>ml Wasser</span></div>
+                <div><strong id="week-sleep">–</strong><span>Ø Stunden Schlaf</span></div>
+                <div><strong id="week-exercise">0</strong><span>Minuten Bewegung</span></div>
+              </div>
+              <p class="progress-caption">Schlaf zählt zum Datum der Nacht, andere Einträge zu ihrem Eintragsdatum. Termine zählen zum Datum ihrer Erstellung.</p>
+            </article>
+            <article class="panel module-card full-width">
+              <div class="panel-heading"><div><p class="eyebrow">DEIN GESAMTER WEG</p><h2>Deine Statistik</h2></div></div>
+              <div class="progress-stats">
+                <div><strong id="total-entries">0</strong><span>Einträge insgesamt</span></div>
+                <div><strong id="total-days">0</strong><span>Tage mit Einträgen</span></div>
+                <div><strong id="total-quests">0</strong><span>erfüllte Tagesquests</span></div>
+              </div>
+            </article>
+            <article class="panel module-card">
+              <div class="module-title"><span class="module-icon amber-icon" aria-hidden="true">✧</span><div><h2>Deine Erfolge</h2><p>Jeder Eintrag zählt.</p></div></div>
+              <p class="reward-level">Level <strong id="reward-level">1</strong> · <span id="reward-xp">0</span> XP</p>
+              <div class="progress-track"><span class="progress-fill" id="reward-progress"></span></div>
+              <p id="reward-next" class="progress-caption"></p>
+              <h3 class="progress-subtitle">Abzeichen</h3>
+              <div id="reward-badges" class="badge-list"></div>
+              <p class="progress-caption">Fortschritt ergibt sich aus vorhandenen Einträgen und erfüllten Tagesquests. Gelöschte Einträge zählen nicht mehr.</p>
+            </article>
+            <article class="panel module-card">
+              <div class="module-title"><span class="module-icon green-icon" aria-hidden="true">✓</span><div><h2>Tagesquests</h2><p>Freiwillige kleine Schritte für heute.</p></div></div>
+              <div id="daily-quests" class="quest-list"></div>
+              <p class="progress-caption">Jede erfüllte Quest bringt 20 XP. Es ist völlig okay, Quests auszulassen.</p>
+            </article>
+            <article class="panel module-card full-width">
+              <div class="module-title"><span class="module-icon rose-icon" aria-hidden="true">♡</span><div><h2>Dein Begleiter</h2><p>Ein kleiner Freund für deinen Weg.</p></div></div>
+              <form id="pet-form" class="form-stack">
+                <div class="two-fields">
+                  <div><label for="pet-type">Tier auswählen</label><select id="pet-type" required><option value="">Bitte auswählen</option><option value="Katze">Katze</option><option value="Hund">Hund</option><option value="Fuchs">Fuchs</option><option value="Hase">Hase</option></select></div>
+                  <div><label for="pet-name">Name</label><input id="pet-name" maxlength="30" type="text" required></div>
+                </div>
+                <button class="button button-primary pet-save" type="submit">Begleiter speichern</button>
+              </form>
+              <div id="pet-status" class="pet-status" aria-live="polite"></div>
+              <p class="progress-caption">Deine Einträge pflegen deinen Begleiter automatisch. Nach Tagen ohne Eintrag sinkt sein Pflegezustand, aber er bleibt immer bei dir.</p>
+            </article>
           </div>
         </section>
 

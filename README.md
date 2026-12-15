@@ -20,11 +20,15 @@ Eine deutschsprachige, responsive Web-App zum Festhalten von Alltags- und Gesund
 - Gesunde Snack-Ideen mit Illustrationen, Zutaten und Anleitung, auswählbar nach Süßem, Salzigem, Schokolade, Knusprigem oder Schnellem
 - Frühstück, Mittagessen, Abendessen und Snacks werden über eigene Auswahlkarten geöffnet
 - Bewegungssensor-Schrittzähler mit persönlichem Tagesziel
+- Wochenrückblick und Gesamtstatistik mit Einträgen, Wasser, Schlaf und Bewegung
+- XP, Level, Abzeichen und freiwillige Tagesquests; ein wählbarer Begleiter wird durch Einträge gepflegt
 - Einzelne Einträge löschen und alle Daten als JSON exportieren
 
 ## Datenspeicherung und Datenschutz
 
 Einträge werden lokal im `localStorage` des verwendeten Browsers gespeichert und nicht an einen Server übertragen. Sie sind an diesen Browser und dieses Gerät gebunden. Wer Zugriff auf dasselbe Browserprofil hat, kann die Einträge ebenfalls sehen. Mit „Daten exportieren“ lässt sich eine JSON-Sicherung herunterladen; „Alle Daten löschen“ entfernt die gespeicherten Tracker-Daten aus dem Browser.
+
+Für jeden vorhandenen Eintrag gibt es 10 XP, für jede pro Tag erfüllte Wasser-, Stimmungs- oder Bewegungsquest weitere 20 XP. Je 100 XP steigt das Level. Fortschritt und Abzeichen werden aus den vorhandenen Einträgen errechnet; gelöschte Einträge zählen nicht mehr. Der Pflegezustand des Begleiters beträgt am letzten Eintragstag 100 % und sinkt an jedem folgenden Tag ohne Eintrag um 20 Prozentpunkte; der Begleiter bleibt immer erhalten.
 
 Die Rezeptfilter sind eine Orientierungshilfe, keine Garantie für allergenfreie Speisen. Zutatenlisten und mögliche Spuren müssen immer selbst geprüft werden. Der Schrittzähler nutzt den Bewegungssensor des Geräts und zählt nur, solange die Seite geöffnet und aktiv ist; er pausiert im Hintergrund und kann je nach Gerät und Browser nicht verfügbar sein.
 
