@@ -23,11 +23,14 @@ Eine deutschsprachige, responsive Web-App zum Festhalten von Alltags- und Gesund
 - Wochenrückblick und Gesamtstatistik mit Einträgen, Wasser, Schlaf und Bewegung
 - Eigene Trainings- und Essenspläne als PDF-, TXT- oder CSV-Datei lokal speichern sowie Wochenvorschläge aus bisherigen Mahlzeiten, Aktivitäten und Ernährungsvorlieben erstellen
 - XP, Level, Abzeichen und freiwillige Tagesquests; ein wählbarer Begleiter wird durch Einträge gepflegt
+- PIN-abgefragter Autorenbereich für den Schulprojekt-Hinweis
 - Einzelne Einträge löschen und alle Daten als JSON exportieren
 
 ## Datenspeicherung und Datenschutz
 
 Das persönliche Profil und seine Einträge werden lokal im `localStorage` des verwendeten Browsers gespeichert und nicht an einen Server übertragen. Vorhandene Tracker-Einträge bleiben beim ersten Öffnen des persönlichen Profils erhalten. Es gibt ein persönliches Profil pro Browserprofil: Eine Änderung des Namens erstellt kein neues Profil und bietet keinen Passwortschutz. Wer Zugriff auf dasselbe Browserprofil hat, kann die Einträge ebenfalls sehen.
+
+Die PIN-Abfrage im Autorenbereich ist nur eine einfache Anzeigesperre. Weil die App statisch und öffentlich im Browser ausgeführt wird, ist die PIN im Quellcode auffindbar und schützt nicht vor tatsächlichem Zugriff.
 
 Der Gastbereich „Lara“ nutzt getrennten `sessionStorage` und verändert die persönlichen Daten nicht. Seine Daten werden beim Profilwechsel gelöscht und normalerweise beim Schließen der Registerkarte entfernt; Browser können bei einer Sitzungswiederherstellung geschlossene Registerkarten samt Sitzungsdaten wiederherstellen. Mit „Profil wechseln“ lässt sich der Gastbereich ausdrücklich beenden. „Daten exportieren“ sichert das aktuell geöffnete Profil als JSON; „Alle Daten löschen“ entfernt nur dessen Tracker-Daten.
 

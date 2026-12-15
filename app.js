@@ -986,6 +986,12 @@
   function setView(name) {
     const view = $(`#view-${name}`);
     if (!view) return;
+    if (name === "autoren") {
+      $("#authors-pin-form").hidden = false;
+      $("#authors-content").hidden = true;
+      $("#authors-pin-error").hidden = true;
+      $("#authors-pin").value = "";
+    }
     document.querySelectorAll(".view").forEach((section) => {
       const active = section === view;
       section.hidden = !active;
@@ -997,7 +1003,7 @@
       if (active) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     });
-    const titles = { start: "Überblick", routine: "Meine Routine", tagebuch: "Tagebuch", planung: "Planung", ernaehrung: "Ernährung", bewegung: "Bewegung", fortschritt: "Mein Fortschritt", plaene: "Pläne" };
+    const titles = { start: "Überblick", routine: "Meine Routine", tagebuch: "Tagebuch", planung: "Planung", ernaehrung: "Ernährung", bewegung: "Bewegung", fortschritt: "Mein Fortschritt", plaene: "Pläne", autoren: "Autoren" };
     setText("#page-name", titles[name] || titles.start);
     if (name === "fortschritt") renderProgress();
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1129,6 +1135,19 @@
     });
     $("#profile-name").addEventListener("input", (event) => event.currentTarget.setCustomValidity(""));
     $("#guest-start").addEventListener("click", () => openProfile("guest", "Lara"));
+    $("#authors-pin-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = $("#authors-pin");
+      if (!event.currentTarget.reportValidity()) return;
+      if (input.value !== "1312") {
+        $("#authors-pin-error").hidden = false;
+        input.select();
+        return;
+      }
+      $("#authors-pin-form").hidden = true;
+      $("#authors-pin-error").hidden = true;
+      $("#authors-content").hidden = false;
+    });
     $("#switch-profile").addEventListener("click", () => {
       stopStepCounter();
       if (profile === "guest") {
