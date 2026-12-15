@@ -242,6 +242,14 @@ input[type="date"], input[type="time"] { color: #65736a; }
 .recipe-instruction-heading { margin: 12px 0 5px; color: #66746a; font-size: 10px; font-weight: 600; }
 .recipe-instructions { display: grid; gap: 7px; margin: 0 0 12px; padding-left: 17px; color: #849087; font-size: 10px; line-height: 1.55; }
 .recipe-instructions li { padding-left: 2px; }
+.saved-recipes-panel { margin: 0 0 24px; }
+.saved-recipes-list { display: grid; gap: 8px; margin-top: 12px; }
+.saved-recipe-row { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #eff2ef; padding: 9px 0; }
+.saved-recipe-info { min-width: 0; flex: 1; }
+.saved-recipe-name { margin: 0; color: #5b6b60; font-size: 11px; font-weight: 600; }
+.saved-recipe-status { margin: 3px 0 0; color: #929c94; font-size: 9px; }
+.saved-recipe-remove { border: 0; background: transparent; padding: 6px; color: #718278; font-size: 10px; }
+.saved-recipe-remove:hover { color: #a46760; text-decoration: underline; }
 .snack-heading { align-items: center; gap: 12px; }
 .snack-select { display: grid; gap: 5px; color: #66746a; font-size: 9px; }
 .snack-select select { min-height: 34px; min-width: 150px; }

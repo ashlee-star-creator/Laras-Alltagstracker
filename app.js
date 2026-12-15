@@ -297,6 +297,7 @@
     const container = $("#recipe-suggestions");
     const preferences = state.settings.recipePreferences;
     const allergies = [...preferences.allergies, ...preferences.otherAllergies];
+    renderSavedRecipes();
     const candidates = recipes.filter((recipe) =>
       !allergies.some((allergy) => recipeIsAllergen(recipe, allergy))
       && !preferences.dislikes.some((dislike) => recipeContains(recipe, dislike))
@@ -394,6 +395,51 @@
       actions.append(like, tried);
       card.append(image, top, title, description, ingredients, instructionHeading, instructions, allergenInfo, ratingLabel, stars, actions);
       container.append(card);
+    }
+  }
+
+  function renderSavedRecipes() {
+    const container = $("#saved-recipes");
+    const panel = $("#saved-recipes-panel");
+    if (!container || !panel) return;
+    const savedRecipes = recipes.filter((recipe) => {
+      const feedback = state.settings.recipeFeedback[recipe.id] || {};
+      return feedback.liked === true || feedback.tried === true;
+    });
+    panel.hidden = false;
+    container.replaceChildren();
+    if (!savedRecipes.length) {
+      const empty = document.createElement("p");
+      empty.className = "empty-state";
+      empty.textContent = "Noch nichts gemerkt. Markiere ein Rezept mit „Gefällt mir“ oder „Zum Probieren merken“, dann erscheint es hier.";
+      container.append(empty);
+      return;
+    }
+    for (const recipe of savedRecipes) {
+      const feedback = state.settings.recipeFeedback[recipe.id] || {};
+      const row = document.createElement("div");
+      row.className = "saved-recipe-row";
+      const info = document.createElement("div");
+      info.className = "saved-recipe-info";
+      const name = document.createElement("p");
+      name.className = "saved-recipe-name";
+      name.textContent = recipe.name;
+      const status = document.createElement("p");
+      status.className = "saved-recipe-status";
+      status.textContent = [
+        feedback.liked === true ? "Gefällt mir" : "",
+        feedback.tried === true ? "Möchte ich ausprobieren" : "",
+      ].filter(Boolean).join(" · ");
+      info.append(name, status);
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "saved-recipe-remove";
+      remove.dataset.recipeAction = "remove-save";
+      remove.dataset.recipeId = recipe.id;
+      remove.setAttribute("aria-label", `${recipe.name} von der Merkliste entfernen`);
+      remove.textContent = "Entfernen";
+      row.append(info, remove);
+      container.append(row);
     }
   }
 
@@ -1109,6 +1155,7 @@
       $("#recipe-preferences-panel").hidden = !recipeMode;
       $("#recipe-heading").hidden = !recipeMode;
       $("#recipe-suggestions").hidden = !recipeMode;
+      $("#saved-recipes-panel").hidden = !recipeMode;
       $("#snack-heading").hidden = recipeMode;
       $("#snack-suggestions").hidden = recipeMode;
       if (recipeMode) {
@@ -1146,6 +1193,10 @@
         if (action === "rate") feedback.rating = Number(recipeAction.dataset.rating);
         if (action === "like") feedback.liked = feedback.liked === true ? false : true;
         if (action === "tried") feedback.tried = !feedback.tried;
+        if (action === "remove-save") {
+          feedback.liked = false;
+          feedback.tried = false;
+        }
         state.settings.recipeFeedback[recipeId] = feedback;
         saveState();
         renderRecipes();
