@@ -7,11 +7,22 @@
     "appointments", "goals", "meals", "exercise",
   ];
   const initialState = () => ({
-    settings: { waterGoal: 2000 },
+    settings: {
+      waterGoal: 2000,
+      stepGoal: 7000,
+      stepsByDate: {},
+      recipePreferences: { allergies: [], otherAllergies: [], dislikes: [], likes: [] },
+      recipeFeedback: {},
+    },
     logs: Object.fromEntries(categories.map((category) => [category, []])),
   });
   let state = initialState();
   let storageAvailable = true;
+  let stepCounterActive = false;
+  let stepCountDirty = 0;
+  let lastStepAt = 0;
+  let aboveStepThreshold = false;
+  let lastSensorSaveAt = 0;
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const todayISO = () => {
@@ -43,6 +54,22 @@
       }
       const fresh = initialState();
       fresh.settings.waterGoal = Number(parsed.settings?.waterGoal) || fresh.settings.waterGoal;
+      fresh.settings.stepGoal = Number(parsed.settings?.stepGoal) || fresh.settings.stepGoal;
+      fresh.settings.stepsByDate = parsed.settings?.stepsByDate && typeof parsed.settings.stepsByDate === "object"
+        ? Object.fromEntries(Object.entries(parsed.settings.stepsByDate).filter(([date, count]) => /^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isFinite(Number(count))).map(([date, count]) => [date, Math.max(0, Math.min(200000, Math.floor(Number(count))))]))
+        : {};
+      const savedPreferences = parsed.settings?.recipePreferences;
+      if (savedPreferences && typeof savedPreferences === "object") {
+        fresh.settings.recipePreferences = {
+          allergies: Array.isArray(savedPreferences.allergies) ? savedPreferences.allergies.filter((item) => typeof item === "string") : [],
+          otherAllergies: Array.isArray(savedPreferences.otherAllergies) ? savedPreferences.otherAllergies.filter((item) => typeof item === "string") : [],
+          dislikes: Array.isArray(savedPreferences.dislikes) ? savedPreferences.dislikes.filter((item) => typeof item === "string") : [],
+          likes: Array.isArray(savedPreferences.likes) ? savedPreferences.likes.filter((item) => typeof item === "string") : [],
+        };
+      }
+      if (parsed.settings?.recipeFeedback && typeof parsed.settings.recipeFeedback === "object" && !Array.isArray(parsed.settings.recipeFeedback)) {
+        fresh.settings.recipeFeedback = parsed.settings.recipeFeedback;
+      }
       for (const category of categories) {
         if (Array.isArray(parsed.logs[category])) fresh.logs[category] = parsed.logs[category];
       }
@@ -100,6 +127,162 @@
     meals: { label: "Mahlzeit", icon: "✿" },
     exercise: { label: "Bewegung", icon: "↗" },
   };
+
+  const recipes = [
+    { id: "linsen-quinoa", name: "Linsen-Quinoa-Bowl", description: "Sättigende Linsen, buntes Gemüse und frische Kräuter.", ingredients: ["Rote Linsen", "Quinoa", "Tomaten", "Babyspinat", "Zitrone", "Petersilie"], allergens: [], time: "25 Min.", tags: ["Linsen", "Quinoa", "Tomaten", "Spinat", "Zitrone"] },
+    { id: "vollkorn-couscous", name: "Vollkorn-Couscous mit Gemüse", description: "Ein bunter Couscous-Teller mit Kichererbsen und Ofengemüse.", ingredients: ["Vollkorn-Couscous", "Kichererbsen", "Zucchini", "Paprika", "Zitrone", "Minze"], allergens: ["Gluten"], time: "25 Min.", tags: ["Couscous", "Kichererbsen", "Zucchini", "Paprika", "Zitrone"] },
+    { id: "ofenkartoffel-quark", name: "Ofenkartoffel mit Kräuterquark", description: "Knusprige Kartoffel mit cremigem Quark und knackigem Salat.", ingredients: ["Kartoffeln", "Magerquark", "Schnittlauch", "Gurke", "Blattsalat"], allergens: ["Milch"], time: "45 Min.", tags: ["Kartoffeln", "Quark", "Gurke", "Kräuter"] },
+    { id: "kichererbsen-curry", name: "Mildes Kichererbsen-Curry", description: "Wärmendes Curry mit Kichererbsen, Spinat und Kokosmilch.", ingredients: ["Kichererbsen", "Kokosmilch", "Tomaten", "Babyspinat", "Vollkornreis", "Ingwer"], allergens: [], time: "30 Min.", tags: ["Kichererbsen", "Kokos", "Tomaten", "Spinat", "Reis"] },
+    { id: "lachs-gemuese", name: "Lachs mit Ofengemüse", description: "Lachsfilet mit buntem Gemüse und Zitronen-Kräuter-Dressing.", ingredients: ["Lachs", "Süßkartoffel", "Brokkoli", "Zitrone", "Olivenöl"], allergens: ["Fisch"], time: "35 Min.", tags: ["Lachs", "Süßkartoffel", "Brokkoli", "Zitrone"] },
+    { id: "gemuese-feta", name: "Buntes Ofengemüse mit Feta", description: "Saisonales Gemüse aus dem Ofen, dazu würziger Feta.", ingredients: ["Zucchini", "Paprika", "Kirschtomaten", "Feta", "Thymian"], allergens: ["Milch"], time: "35 Min.", tags: ["Zucchini", "Paprika", "Tomaten", "Feta"] },
+    { id: "tofu-gemuese", name: "Tofu-Gemüse-Pfanne", description: "Knuspriger Tofu mit knackigem Gemüse und Vollkornreis.", ingredients: ["Tofu", "Brokkoli", "Karotten", "Vollkornreis", "Sesam"], allergens: ["Soja", "Sesam"], time: "25 Min.", tags: ["Tofu", "Brokkoli", "Karotten", "Reis", "Sesam"] },
+    { id: "bohnen-tomaten-suppe", name: "Weiße-Bohnen-Tomatensuppe", description: "Eine herzhafte Suppe mit weißen Bohnen und frischem Basilikum.", ingredients: ["Weiße Bohnen", "Tomaten", "Karotten", "Zwiebeln", "Basilikum"], allergens: [], time: "30 Min.", tags: ["Bohnen", "Tomaten", "Karotten", "Basilikum"] },
+    { id: "buchweizen-pfannkuchen", name: "Buchweizen-Pfannkuchen", description: "Herzhafte Pfannkuchen mit Spinat und frischen Tomaten.", ingredients: ["Buchweizenmehl", "Ei", "Milch", "Babyspinat", "Tomaten"], allergens: ["Ei", "Milch"], time: "20 Min.", tags: ["Buchweizen", "Ei", "Spinat", "Tomaten"] },
+    { id: "joghurt-obst", name: "Joghurt mit Obst und Nüssen", description: "Ein schnelles Frühstück mit Naturjoghurt, Obst und Nuss-Topping.", ingredients: ["Naturjoghurt", "Beeren", "Apfel", "Walnüsse", "Leinsamen"], allergens: ["Milch", "Nüsse"], time: "10 Min.", tags: ["Joghurt", "Beeren", "Apfel", "Nüsse"] },
+  ];
+
+  const normalizeFood = (value) => String(value ?? "").trim().toLocaleLowerCase("de-DE")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const splitFoodList = (value) => String(value ?? "").split(",").map((item) => item.trim()).filter(Boolean);
+
+  function recipeTerms(recipe) {
+    return [...recipe.ingredients, ...recipe.allergens, ...recipe.tags].map(normalizeFood);
+  }
+
+  function recipeContains(recipe, term) {
+    const searchTerm = normalizeFood(term);
+    if (!searchTerm) return false;
+    return recipeTerms(recipe).some((ingredient) => ingredient.includes(searchTerm) || searchTerm.includes(ingredient));
+  }
+
+  function recipeIsAllergen(recipe, allergy) {
+    const aliases = {
+      gluten: ["gluten", "weizen", "roggen", "gerste", "dinkel"],
+      milch: ["milch", "quark", "feta", "joghurt"],
+      ei: ["ei", "eier"],
+      erdnusse: ["erdnuss"],
+      nusse: ["nuss", "mandel", "walnuss", "haselnuss", "cashew", "pistazie", "pekannuss", "macadamia"],
+      soja: ["soja", "tofu"],
+      sesam: ["sesam"],
+      fisch: ["fisch", "lachs"],
+      sellerie: ["sellerie"],
+    };
+    const key = normalizeFood(allergy);
+    const matches = aliases[key] || [key];
+    return matches.some((term) => recipeContains(recipe, term));
+  }
+
+  function recipeScore(recipe, preferences) {
+    const feedback = state.settings.recipeFeedback[recipe.id] || {};
+    let score = feedback.tried ? -1 : 0;
+    if (feedback.liked === true) score += 12;
+    if (feedback.liked === false) score -= 8;
+    if (Number.isFinite(Number(feedback.rating))) score += (Number(feedback.rating) - 3) * 3;
+    const recipeTags = new Set(recipe.tags.map(normalizeFood));
+    for (const otherRecipe of recipes) {
+      if (otherRecipe.id === recipe.id) continue;
+      const otherFeedback = state.settings.recipeFeedback[otherRecipe.id];
+      if (!otherFeedback) continue;
+      const rating = Number(otherFeedback.rating);
+      const signal = otherFeedback.liked === true ? 2
+        : otherFeedback.liked === false ? -2
+          : rating >= 4 ? 1.5
+            : rating > 0 && rating <= 2 ? -1.5
+              : 0;
+      if (signal === 0) continue;
+      const otherTags = new Set(otherRecipe.tags.map(normalizeFood));
+      const overlap = [...recipeTags].filter((tag) => otherTags.has(tag)).length;
+      const similarity = overlap / (recipeTags.size + otherTags.size - overlap);
+      score += signal * similarity * 5;
+    }
+    for (const term of preferences.likes) if (recipeContains(recipe, term)) score += 5;
+    return score;
+  }
+
+  function renderRecipes() {
+    const container = $("#recipe-suggestions");
+    const preferences = state.settings.recipePreferences;
+    const allergies = [...preferences.allergies, ...preferences.otherAllergies];
+    const candidates = recipes.filter((recipe) =>
+      !allergies.some((allergy) => recipeIsAllergen(recipe, allergy))
+      && !preferences.dislikes.some((dislike) => recipeContains(recipe, dislike)));
+    candidates.sort((a, b) => recipeScore(b, preferences) - recipeScore(a, preferences));
+    container.replaceChildren();
+    if (!candidates.length) {
+      const empty = document.createElement("p");
+      empty.className = "empty-state recipe-empty";
+      empty.textContent = "Mit diesen Angaben haben wir gerade keine passenden Vorschläge. Passe deine Vorlieben oder Filter an, um weitere Ideen zu sehen.";
+      container.append(empty);
+      return;
+    }
+
+    for (const recipe of candidates) {
+      const feedback = state.settings.recipeFeedback[recipe.id] || {};
+      const card = document.createElement("article");
+      card.className = "recipe-card";
+      const top = document.createElement("div");
+      top.className = "recipe-card-top";
+      const icon = document.createElement("span");
+      icon.className = "recipe-icon";
+      icon.setAttribute("aria-hidden", "true");
+      icon.textContent = "✿";
+      const time = document.createElement("span");
+      time.className = "recipe-time";
+      time.textContent = recipe.time;
+      top.append(icon, time);
+      const title = document.createElement("h3");
+      title.textContent = recipe.name;
+      const description = document.createElement("p");
+      description.className = "recipe-description";
+      description.textContent = recipe.description;
+      const ingredients = document.createElement("p");
+      ingredients.className = "recipe-ingredients";
+      ingredients.textContent = `Zutaten: ${recipe.ingredients.join(", ")}`;
+      const allergenInfo = document.createElement("p");
+      allergenInfo.className = "recipe-allergens";
+      allergenInfo.textContent = recipe.allergens.length
+        ? `Enthält: ${recipe.allergens.join(", ")}`
+        : "Keine der häufigen Allergengruppen angegeben";
+      const ratingLabel = document.createElement("span");
+      ratingLabel.className = "recipe-rating-label";
+      ratingLabel.textContent = "Wie findest du es?";
+      const stars = document.createElement("div");
+      stars.className = "recipe-stars";
+      stars.setAttribute("role", "group");
+      stars.setAttribute("aria-label", `Bewertung für ${recipe.name}`);
+      for (let rating = 1; rating <= 5; rating += 1) {
+        const star = document.createElement("button");
+        star.type = "button";
+        star.className = `rating-star${rating <= Number(feedback.rating || 0) ? " selected" : ""}`;
+        star.setAttribute("aria-label", `${rating} von 5 Sternen`);
+        star.setAttribute("aria-pressed", String(rating === Number(feedback.rating)));
+        star.dataset.recipeAction = "rate";
+        star.dataset.recipeId = recipe.id;
+        star.dataset.rating = String(rating);
+        star.textContent = "★";
+        stars.append(star);
+      }
+      const actions = document.createElement("div");
+      actions.className = "recipe-actions";
+      const like = document.createElement("button");
+      like.type = "button";
+      like.className = `button recipe-like${feedback.liked === true ? " chosen" : ""}`;
+      like.setAttribute("aria-pressed", String(feedback.liked === true));
+      like.dataset.recipeAction = "like";
+      like.dataset.recipeId = recipe.id;
+      like.textContent = feedback.liked === true ? "♥ Gefällt dir" : "♡ Gefällt mir";
+      const tried = document.createElement("button");
+      tried.type = "button";
+      tried.className = `button recipe-tried${feedback.tried ? " chosen" : ""}`;
+      tried.setAttribute("aria-pressed", String(Boolean(feedback.tried)));
+      tried.dataset.recipeAction = "tried";
+      tried.dataset.recipeId = recipe.id;
+      tried.textContent = feedback.tried ? "✓ Probiert" : "Zum Probieren merken";
+      actions.append(like, tried);
+      card.append(top, title, description, ingredients, allergenInfo, ratingLabel, stars, actions);
+      container.append(card);
+    }
+  }
 
   function entryTitle(category, entry) {
     switch (category) {
@@ -273,6 +456,33 @@
     }
   }
 
+  function currentStepCount() {
+    return Math.max(0, Math.floor(Number(state.settings.stepsByDate[todayISO()]) || 0));
+  }
+
+  function renderSteps() {
+    const steps = currentStepCount();
+    const goal = Number(state.settings.stepGoal) || 7000;
+    const progress = Math.min(100, Math.round((steps / goal) * 100));
+    setText("#steps-total", formatAmount(steps));
+    setText("#steps-goal-label", formatAmount(goal));
+    setText("#step-counter-total", formatAmount(steps));
+    setText("#step-counter-goal-label", formatAmount(goal));
+    $("#steps-progress").style.width = `${progress}%`;
+    $("#step-counter-progress").style.width = `${progress}%`;
+    $("#step-goal").value = goal;
+  }
+
+  function loadRecipePreferences() {
+    const preferences = state.settings.recipePreferences;
+    document.querySelectorAll('#recipe-preferences-form input[name="allergies"]').forEach((input) => {
+      input.checked = preferences.allergies.includes(input.value);
+    });
+    $("#other-allergies").value = preferences.otherAllergies.join(", ");
+    $("#food-dislikes").value = preferences.dislikes.join(", ");
+    $("#food-likes").value = preferences.likes.join(", ");
+  }
+
   function renderDate() {
     const now = new Date();
     setText("#today-label", formatDate(now, { weekday: "long", day: "numeric", month: "long", year: "numeric" }));
@@ -285,6 +495,30 @@
       "Auch Ruhe ist ein produktiver Teil deines Weges.",
       "Ein kleiner Schritt heute ist immer noch ein Schritt.",
       "Du bist mehr als das, was du heute schaffst.",
+      "Du musst nicht alles schaffen – ein Anfang genügt.",
+      "Pausen sind Teil deines Fortschritts.",
+      "Sei heute so freundlich zu dir wie zu einem guten Freund.",
+      "Dein Wohlbefinden verdient Zeit und Aufmerksamkeit.",
+      "Jeder Atemzug ist eine neue Möglichkeit, kurz innezuhalten.",
+      "Du darfst deinen eigenen Weg gehen, Schritt für Schritt.",
+      "Kleine Gewohnheiten können große Fürsorge sein.",
+      "Nicht jeder Tag muss perfekt sein, um wertvoll zu sein.",
+      "Du darfst langsam gehen und trotzdem vorankommen.",
+      "Heute zählt, was dir guttut – nicht, was andere erwarten.",
+      "Es ist in Ordnung, Hilfe anzunehmen und sanft mit dir zu sein.",
+      "Ein liebevoller Gedanke an dich selbst ist ein guter Anfang.",
+      "Du bist auf deinem Weg, auch wenn du ihn gerade nicht siehst.",
+      "Erholung ist kein Stillstand, sondern neue Kraft.",
+      "Mach heute Platz für einen kleinen Moment, der nur dir gehört.",
+      "Du musst nichts beweisen, um stolz auf dich zu sein.",
+      "Jeder Tag bietet eine kleine Chance, gut für dich zu sorgen.",
+      "Atme. Du darfst alles in deinem Tempo angehen.",
+      "Fortschritt darf leise sein.",
+      "Heute darfst du wählen, was sich für dich richtig anfühlt.",
+      "Du bist schon genug – auch an Tagen, an denen wenig gelingt.",
+      "Mit jedem kleinen Schritt wächst dein Vertrauen in dich.",
+      "Wohlbefinden entsteht nicht auf einmal, sondern Stück für Stück.",
+      "Deine Bedürfnisse sind wichtig und verdienen Gehör.",
     ];
     setText("#daily-quote", quotes[Math.floor(now.getTime() / 86400000) % quotes.length]);
   }
@@ -292,6 +526,8 @@
   function render() {
     renderWater();
     renderSummary();
+    renderSteps();
+    renderRecipes();
     renderGoals("#dashboard-goals", 3);
     renderGoals("#goal-entries");
     renderRecent();
@@ -350,9 +586,90 @@
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function setStepSensorStatus(message) {
+    setText("#step-counter-status", message);
+  }
+
+  function saveStepCount() {
+    if (stepCountDirty === 0) return;
+    state.settings.stepsByDate[todayISO()] = currentStepCount();
+    saveState();
+    stepCountDirty = 0;
+    lastSensorSaveAt = Date.now();
+  }
+
+  function handleDeviceMotion(event) {
+    if (!stepCounterActive || document.visibilityState !== "visible") return;
+    const acceleration = event.acceleration;
+    const gravityAcceleration = event.accelerationIncludingGravity;
+    let magnitude = null;
+    if (acceleration && [acceleration.x, acceleration.y, acceleration.z].every(Number.isFinite)) {
+      magnitude = Math.hypot(acceleration.x, acceleration.y, acceleration.z);
+    } else if (gravityAcceleration && [gravityAcceleration.x, gravityAcceleration.y, gravityAcceleration.z].every(Number.isFinite)) {
+      magnitude = Math.abs(Math.hypot(gravityAcceleration.x, gravityAcceleration.y, gravityAcceleration.z) - 9.81);
+    }
+    if (magnitude === null) return;
+
+    const threshold = 1.25;
+    const now = Date.now();
+    if (magnitude < threshold * 0.55) aboveStepThreshold = false;
+    if (magnitude < threshold || aboveStepThreshold || now - lastStepAt < 300) return;
+
+    aboveStepThreshold = true;
+    lastStepAt = now;
+    state.settings.stepsByDate[todayISO()] = Math.min(200000, currentStepCount() + 1);
+    stepCountDirty += 1;
+    renderSteps();
+    if (stepCountDirty >= 5 || now - lastSensorSaveAt >= 5000) saveStepCount();
+  }
+
+  function stopStepCounter({ paused = false } = {}) {
+    if (!stepCounterActive) return;
+    stepCounterActive = false;
+    window.removeEventListener("devicemotion", handleDeviceMotion);
+    saveStepCount();
+    $("#start-step-counter").disabled = false;
+    $("#stop-step-counter").disabled = true;
+    setStepSensorStatus(paused
+      ? "Pausiert, weil die Seite nicht mehr aktiv ist. Starte den Zähler erneut, wenn du weitermachen möchtest."
+      : "Schrittzähler gestoppt. Deine bisherigen Schritte für heute bleiben gespeichert.");
+  }
+
+  async function startStepCounter() {
+    if (!window.isSecureContext) {
+      setStepSensorStatus("Der Bewegungssensor funktioniert aus Sicherheitsgründen nur über eine sichere HTTPS-Verbindung.");
+      return;
+    }
+    if (!("DeviceMotionEvent" in window)) {
+      setStepSensorStatus("Dieses Gerät oder dieser Browser stellt keinen Bewegungssensor bereit. Der automatische Schrittzähler ist hier leider nicht verfügbar.");
+      return;
+    }
+    try {
+      if (typeof window.DeviceMotionEvent.requestPermission === "function") {
+        const permission = await window.DeviceMotionEvent.requestPermission();
+        if (permission !== "granted") {
+          setStepSensorStatus("Der Zugriff auf den Bewegungssensor wurde nicht erlaubt. Du kannst die Berechtigung in den Einstellungen deines Browsers ändern.");
+          return;
+        }
+      }
+      aboveStepThreshold = false;
+      lastStepAt = Date.now() - 400;
+      lastSensorSaveAt = Date.now();
+      stepCounterActive = true;
+      window.addEventListener("devicemotion", handleDeviceMotion);
+      $("#start-step-counter").disabled = true;
+      $("#stop-step-counter").disabled = false;
+      setStepSensorStatus("Der Schrittzähler läuft. Lass diese Seite geöffnet und trage dein Gerät beim Gehen bei dir.");
+    } catch (error) {
+      stepCounterActive = false;
+      setStepSensorStatus("Der Bewegungssensor konnte nicht gestartet werden. Prüfe die Berechtigung und versuche es erneut.");
+    }
+  }
+
   function setup() {
     state = loadState();
     renderDate();
+    loadRecipePreferences();
     $("#sleep-date").value = previousDayISO();
     $("#appointment-date").value = todayISO();
 
@@ -391,12 +708,52 @@
       saveState();
       render();
     });
+    $("#step-goal-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (!event.currentTarget.reportValidity()) return;
+      state.settings.stepGoal = Number($("#step-goal").value);
+      saveState();
+      renderSteps();
+    });
+    $("#recipe-preferences-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      state.settings.recipePreferences = {
+        allergies: [...form.querySelectorAll('input[name="allergies"]:checked')].map((input) => input.value),
+        otherAllergies: splitFoodList($("#other-allergies").value),
+        dislikes: splitFoodList($("#food-dislikes").value),
+        likes: splitFoodList($("#food-likes").value),
+      };
+      saveState();
+      renderRecipes();
+      const saveButton = form.querySelector('button[type="submit"]');
+      saveButton.textContent = "Vorlieben gespeichert";
+      window.setTimeout(() => { saveButton.textContent = "Vorlieben speichern"; }, 1800);
+    });
+    $("#start-step-counter").addEventListener("click", startStepCounter);
+    $("#stop-step-counter").addEventListener("click", () => stopStepCounter());
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "hidden") stopStepCounter({ paused: true });
+    });
+    window.addEventListener("pagehide", saveStepCount);
 
     for (const [inputId, outputId] of [["stress", "stress-output"], ["symptom-severity", "severity-output"]]) {
       $(`#${inputId}`).addEventListener("input", (event) => setText(`#${outputId}`, event.currentTarget.value));
     }
 
     document.addEventListener("click", (event) => {
+      const recipeAction = event.target.closest("[data-recipe-action]");
+      if (recipeAction) {
+        const { recipeId, recipeAction: action } = recipeAction.dataset;
+        const feedback = state.settings.recipeFeedback[recipeId] || {};
+        if (action === "rate") feedback.rating = Number(recipeAction.dataset.rating);
+        if (action === "like") feedback.liked = feedback.liked === true ? false : true;
+        if (action === "tried") feedback.tried = !feedback.tried;
+        state.settings.recipeFeedback[recipeId] = feedback;
+        saveState();
+        renderRecipes();
+        return;
+      }
       const nav = event.target.closest("[data-view], [data-go]");
       if (nav) {
         const destination = nav.dataset.view || nav.dataset.go;
@@ -431,6 +788,7 @@
     });
     $("#delete-data").addEventListener("click", () => {
       if (!window.confirm("Möchtest du wirklich alle gespeicherten Einträge und Ziele auf diesem Gerät löschen?")) return;
+      stopStepCounter();
       state = initialState();
       try {
         localStorage.removeItem(STORAGE_KEY);

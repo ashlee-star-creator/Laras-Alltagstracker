@@ -91,6 +91,12 @@
               <p class="summary-caption" id="mood-caption">Wie fühlst du dich gerade?</p>
               <div class="mood-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
             </article>
+            <article class="summary-card steps-summary">
+              <div class="summary-top"><span class="summary-icon" aria-hidden="true">↟</span><span class="trend-label">SCHRITTE</span><button class="round-action" data-go="bewegung" aria-label="Schrittzähler öffnen">→</button></div>
+              <p class="summary-number"><span id="steps-total">0</span><small> Schritte</small></p>
+              <p class="summary-caption">von <span id="steps-goal-label">7.000</span> Schritten</p>
+              <div class="progress-track"><span id="steps-progress" class="progress-fill"></span></div>
+            </article>
           </div>
 
           <div class="dashboard-lower">
@@ -215,7 +221,37 @@
         </section>
 
         <section class="view" id="view-ernaehrung" aria-labelledby="food-title" hidden>
-          <div class="page-intro"><p class="eyebrow">MIT GENUSS BEI DIR SEIN</p><h1 id="food-title">Ernährung</h1><p>Notiere deine Mahlzeiten und sammle Ideen, die dir guttun.</p></div>
+          <div class="page-intro"><p class="eyebrow">MIT GENUSS BEI DIR SEIN</p><h1 id="food-title">Ernährung</h1><p>Entdecke neue Gerichte, die zu dir passen, und notiere deine Mahlzeiten.</p></div>
+          <article class="panel module-card recipe-preferences">
+            <div class="module-title"><span class="module-icon green-icon" aria-hidden="true">♡</span><div><h2>Dein Geschmack</h2><p>Damit die Vorschläge zu dir passen.</p></div></div>
+            <form id="recipe-preferences-form" class="form-stack">
+              <fieldset class="preference-group">
+                <legend>Allergien oder Unverträglichkeiten <span class="muted">– Vorschläge mit diesen Zutaten werden ausgeblendet</span></legend>
+                <div class="chip-options">
+                  <label><input type="checkbox" name="allergies" value="Gluten"><span>Gluten</span></label>
+                  <label><input type="checkbox" name="allergies" value="Milch"><span>Milchprodukte</span></label>
+                  <label><input type="checkbox" name="allergies" value="Ei"><span>Ei</span></label>
+                  <label><input type="checkbox" name="allergies" value="Erdnüsse"><span>Erdnüsse</span></label>
+                  <label><input type="checkbox" name="allergies" value="Nüsse"><span>Schalenfrüchte</span></label>
+                  <label><input type="checkbox" name="allergies" value="Soja"><span>Soja</span></label>
+                  <label><input type="checkbox" name="allergies" value="Sesam"><span>Sesam</span></label>
+                  <label><input type="checkbox" name="allergies" value="Fisch"><span>Fisch</span></label>
+                  <label><input type="checkbox" name="allergies" value="Sellerie"><span>Sellerie</span></label>
+                </div>
+                <label for="other-allergies">Weitere Allergien (durch Komma trennen)</label>
+                <input id="other-allergies" name="otherAllergies" type="text" maxlength="160" placeholder="z. B. Kichererbsen, Senf">
+              </fieldset>
+              <div class="two-fields">
+                <div class="preference-field"><label for="food-dislikes">Das mag ich nicht</label><input id="food-dislikes" name="dislikes" type="text" maxlength="200" placeholder="z. B. Pilze, Koriander"></div>
+                <div class="preference-field"><label for="food-likes">Das esse ich gern</label><input id="food-likes" name="likes" type="text" maxlength="200" placeholder="z. B. Linsen, Tomaten, Zitrone"></div>
+              </div>
+              <button class="button button-primary preference-save" type="submit">Vorlieben speichern</button>
+            </form>
+            <p class="safety-note">Wichtig: Bitte prüfe bei Allergien immer selbst Zutatenlisten und mögliche Spuren. Die Vorschläge und Filter können keine Sicherheit vor allergischen Reaktionen garantieren.</p>
+          </article>
+          <div class="section-heading recipe-heading"><div><p class="eyebrow">FÜR DICH AUSGESUCHT</p><h2>Gesunde Rezeptideen</h2></div><span class="muted small-text">Deine Bewertungen helfen bei künftigen Vorschlägen</span></div>
+          <div id="recipe-suggestions" class="recipe-grid" aria-live="polite"></div>
+          <article class="panel module-card narrow-panel meal-log-panel">
           <article class="panel module-card narrow-panel">
             <div class="module-title"><span class="module-icon amber-icon" aria-hidden="true">✿</span><div><h2>Mahlzeit oder Rezept</h2><p>Was gab es heute – oder was möchtest du ausprobieren?</p></div></div>
             <form id="meal-form" class="form-stack">
@@ -230,6 +266,19 @@
 
         <section class="view" id="view-bewegung" aria-labelledby="movement-title" hidden>
           <div class="page-intro"><p class="eyebrow">BEWEGUNG IN DEINEM TEMPO</p><h1 id="movement-title">Bewegung & Sport</h1><p>Spaziergang, Dehnen oder Lieblingssport – jede Bewegung ist wertvoll.</p></div>
+          <article class="panel module-card narrow-panel step-counter-panel">
+            <div class="module-title"><span class="module-icon blue-icon" aria-hidden="true">↟</span><div><h2>Dein Schrittzähler</h2><p>Jeder Schritt zählt – ganz in deinem Tempo.</p></div></div>
+            <div class="step-total"><strong id="step-counter-total">0</strong><span>Schritte heute</span></div>
+            <div class="progress-track step-progress-track"><span id="step-counter-progress" class="progress-fill"></span></div>
+            <p class="step-goal-copy">Tagesziel: <span id="step-counter-goal-label">7.000</span> Schritte</p>
+            <div class="step-controls">
+              <button class="button button-primary" id="start-step-counter" type="button">Schrittzähler starten</button>
+              <button class="button button-secondary" id="stop-step-counter" type="button" disabled>Stoppen</button>
+            </div>
+            <p id="step-counter-status" class="sensor-status" role="status">Starte den Zähler und erlaube den Zugriff auf den Bewegungssensor, wenn dein Gerät danach fragt.</p>
+            <form id="step-goal-form" class="inline-setting"><label for="step-goal">Persönliches Tagesziel</label><div><input id="step-goal" name="goal" type="number" min="500" max="100000" step="500" value="7000" required><span>Schritte</span><button class="text-button" type="submit">Speichern</button></div></form>
+            <p class="step-disclaimer">Gezählt wird über den Bewegungssensor, solange diese Seite geöffnet und aktiv ist. Im Hintergrund oder bei gesperrtem Bildschirm pausiert die Zählung. Der Zähler ist eine Schätzung, kein medizinisches Messgerät.</p>
+          </article>
           <article class="panel module-card narrow-panel">
             <div class="module-title"><span class="module-icon green-icon" aria-hidden="true">↗</span><div><h2>Aktivität festhalten</h2><p>Feiere, was dein Körper heute geschafft hat.</p></div></div>
             <form id="exercise-form" class="form-stack">
