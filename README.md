@@ -16,7 +16,8 @@ Eine deutschsprachige, responsive Web-App zum Festhalten von Alltags- und Gesund
 - Medikamenten- und Arztterminnotizen
 - Persönliche Gesundheitsziele mit Erledigt-Status
 - Mahlzeiten, Rezeptideen sowie Bewegung und Sport
-- Rezepte mit Illustrationen, Zutatenmengen und Schritt-für-Schritt-Anleitungen; Vorschläge nach Allergien, Abneigungen und Vorlieben filtern und Rezepte bewerten oder merken
+- 50 Rezepte mit Illustrationen, Zutatenmengen und Schritt-für-Schritt-Anleitungen; Vorschläge nach vegan, vegetarisch, Allergien, Abneigungen und Vorlieben filtern und Rezepte bewerten oder merken
+- Gesunde Snack-Ideen mit Illustrationen, Zutaten und Anleitung, auswählbar nach Süßem, Salzigem, Schokolade, Knusprigem oder Schnellem
 - Bewegungssensor-Schrittzähler mit persönlichem Tagesziel
 - Einzelne Einträge löschen und alle Daten als JSON exportieren
 
