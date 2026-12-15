@@ -262,13 +262,33 @@
     return score;
   }
 
+  function recipeMealTypes(recipe) {
+    const breakfastIds = new Set([
+      "hafer-apfel", "avocado-toast", "overnight-oats", "tofu-ruehreier",
+      "buchweizen-pfannkuchen", "joghurt-obst", "bananen-hafer", "pfannkuchen-erdbeere",
+      "eier-salat", "skyr-beeren", "champignon-toast",
+    ]);
+    if (breakfastIds.has(recipe.id)) return ["Frühstück"];
+
+    const lunchIds = new Set([
+      "linsen-quinoa", "vollkorn-couscous", "quinoa-salat", "wrap-hummus",
+      "pommes-salat", "rote-bete-hummus", "bohnen-bowl", "spinat-linsen",
+      "blattspinat-feta", "thunfisch-bowl", "lachs-quinoa", "zucchini-feta",
+      "kichererbsen-pita", "kartoffel-gurken", "rosenkohl-linsen",
+    ]);
+    if (lunchIds.has(recipe.id)) return ["Mittagessen"];
+    return ["Abendessen"];
+  }
+
   function renderRecipes() {
     const container = $("#recipe-suggestions");
     const preferences = state.settings.recipePreferences;
     const allergies = [...preferences.allergies, ...preferences.otherAllergies];
+    const selectedMeal = $("#meal-filter")?.dataset.selected || "Alle";
     const candidates = recipes.filter((recipe) =>
       !allergies.some((allergy) => recipeIsAllergen(recipe, allergy))
       && !preferences.dislikes.some((dislike) => recipeContains(recipe, dislike))
+      && (selectedMeal === "Alle" || recipeMealTypes(recipe).includes(selectedMeal))
       && (preferences.diet === "Alle"
         || (preferences.diet === "Vegan" && recipe.diet === "Vegan")
         || (preferences.diet === "Vegetarisch" && ["Vegan", "Vegetarisch"].includes(recipe.diet))));
@@ -880,6 +900,30 @@
       const saveButton = form.querySelector('button[type="submit"]');
       saveButton.textContent = "Vorlieben gespeichert";
       window.setTimeout(() => { saveButton.textContent = "Vorlieben speichern"; }, 1800);
+    });
+    const setNutritionMode = (mode) => {
+      document.querySelectorAll(".nutrition-choice").forEach((button) => {
+        button.classList.toggle("active", button.dataset.nutrition === mode);
+      });
+      const recipeMode = mode === "recipes";
+      $("#recipe-preferences-panel").hidden = !recipeMode;
+      $("#recipe-heading").hidden = !recipeMode;
+      $("#meal-filter").hidden = !recipeMode;
+      $("#recipe-suggestions").hidden = !recipeMode;
+      $("#snack-heading").hidden = recipeMode;
+      $("#snack-suggestions").hidden = recipeMode;
+      if (recipeMode) renderRecipes();
+      if (!recipeMode) renderSnacks();
+    };
+    document.querySelectorAll("[data-nutrition]").forEach((button) => {
+      button.addEventListener("click", () => setNutritionMode(button.dataset.nutrition));
+    });
+    document.querySelectorAll("[data-meal]").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll("[data-meal]").forEach((item) => item.classList.toggle("active", item === button));
+        $("#meal-filter").dataset.selected = button.dataset.meal;
+        renderRecipes();
+      });
     });
     $("#snack-craving").addEventListener("change", renderSnacks);
     $("#start-step-counter").addEventListener("click", startStepCounter);
