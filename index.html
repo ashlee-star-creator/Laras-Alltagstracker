@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="de">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f7f3">
+    <meta name="description" content="Dein persönlicher Alltagstracker für Wohlbefinden, Routinen und Gesundheit.">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <title>Laras Alltagstracker</title>
+    <link rel="stylesheet" href="styles.css">
+    <script src="app.js" defer></script>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Hauptnavigation">
+        <a class="brand" href="#start" aria-label="Laras Alltagstracker – Startseite">
+          <span class="brand-mark" aria-hidden="true">l</span>
+          <span><strong>laras</strong><small>ALLTAGSTRACKER</small></span>
+        </a>
+
+        <p class="nav-caption">MENÜ</p>
+        <nav class="main-nav">
+          <button class="nav-link active" data-view="start"><span aria-hidden="true">⌂</span> Überblick</button>
+          <button class="nav-link" data-view="routine"><span aria-hidden="true">◷</span> Meine Routine</button>
+          <button class="nav-link" data-view="tagebuch"><span aria-hidden="true">♡</span> Tagebuch</button>
+          <button class="nav-link" data-view="planung"><span aria-hidden="true">▤</span> Planung</button>
+          <button class="nav-link" data-view="ernaehrung"><span aria-hidden="true">✿</span> Ernährung</button>
+          <button class="nav-link" data-view="bewegung"><span aria-hidden="true">↗</span> Bewegung</button>
+        </nav>
+
+        <div class="sidebar-bottom">
+          <div class="privacy-note"><span aria-hidden="true">⌑</span><p><strong>Deine Daten bleiben bei dir.</strong><br>Alles wird nur auf diesem Gerät gespeichert.</p></div>
+          <button class="text-button" id="export-data">Daten exportieren <span aria-hidden="true">↓</span></button>
+          <button class="text-button danger-text" id="delete-data">Alle Daten löschen</button>
+        </div>
+      </aside>
+
+      <main class="main-content">
+        <header class="topbar">
+          <div class="breadcrumb"><span>Mein Bereich</span><span aria-hidden="true">/</span><strong id="page-name">Überblick</strong></div>
+          <div class="topbar-date"><span class="online-dot"></span><span id="today-label"></span></div>
+        </header>
+
+        <div id="storage-notice" class="storage-notice" role="status" hidden></div>
+
+        <section class="view active-view" id="view-start" aria-labelledby="welcome-title">
+          <div class="welcome-row">
+            <div>
+              <p class="eyebrow" id="welcome-date">DEIN TAG, DEIN TEMPO</p>
+              <h1 id="welcome-title">Guten Tag, Lara <span class="wave" aria-hidden="true">✳</span></h1>
+              <p class="welcome-copy">Schön, dass du da bist. Wie geht es dir heute?</p>
+            </div>
+            <button class="button button-primary" data-go="tagebuch"><span aria-hidden="true">＋</span> Check-in machen</button>
+          </div>
+
+          <div class="hero-card">
+            <div class="hero-copy">
+              <span class="hero-kicker">EIN MOMENT FÜR DICH</span>
+              <h2>Wohlbefinden beginnt<br>mit kleinen Schritten.</h2>
+              <p>Du musst nicht alles auf einmal schaffen. Jeder achtsame Moment zählt.</p>
+              <button class="hero-link" data-go="routine">Deine Routine ansehen <span aria-hidden="true">→</span></button>
+            </div>
+            <div class="hero-art" aria-hidden="true">
+              <span class="sun"></span><span class="hill hill-back"></span><span class="hill hill-front"></span>
+              <span class="plant plant-one">⌁</span><span class="plant plant-two">⌁</span>
+            </div>
+            <span class="hero-sparkle sparkle-one" aria-hidden="true">✳</span>
+            <span class="hero-sparkle sparkle-two" aria-hidden="true">✧</span>
+          </div>
+
+          <div class="section-heading">
+            <div><p class="eyebrow">DEIN WOHLBEFINDEN</p><h2>Heute im Überblick</h2></div>
+            <span class="muted small-text">Deine Einträge für heute</span>
+          </div>
+          <div class="summary-grid">
+            <article class="summary-card water-summary">
+              <div class="summary-top"><span class="summary-icon" aria-hidden="true">◉</span><span class="trend-label">WASSER</span><button class="round-action" data-go="routine" aria-label="Wasser eintragen">＋</button></div>
+              <p class="summary-number"><span id="water-total">0</span><small> ml</small></p>
+              <p class="summary-caption">von <span id="water-goal-label">2.000</span> ml Tagesziel</p>
+              <div class="progress-track"><span id="water-progress" class="progress-fill"></span></div>
+            </article>
+            <article class="summary-card sleep-summary">
+              <div class="summary-top"><span class="summary-icon" aria-hidden="true">☾</span><span class="trend-label">SCHLAF</span><button class="round-action" data-go="routine" aria-label="Schlaf eintragen">＋</button></div>
+              <p class="summary-number"><span id="sleep-total">–</span><small id="sleep-unit"></small></p>
+              <p class="summary-caption" id="sleep-caption">Noch kein Eintrag heute</p>
+              <div class="mini-bars" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            </article>
+            <article class="summary-card mood-summary">
+              <div class="summary-top"><span class="summary-icon" aria-hidden="true">♡</span><span class="trend-label">STIMMUNG</span><button class="round-action" data-go="tagebuch" aria-label="Stimmung eintragen">＋</button></div>
+              <p class="summary-number" id="mood-total">–</p>
+              <p class="summary-caption" id="mood-caption">Wie fühlst du dich gerade?</p>
+              <div class="mood-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+            </article>
+          </div>
+
+          <div class="dashboard-lower">
+            <article class="panel goals-panel">
+              <div class="panel-heading"><div><p class="eyebrow">KLEINE SCHRITTE</p><h2>Deine Gesundheitsziele</h2></div><button class="subtle-link" data-go="planung">Alle Ziele <span aria-hidden="true">→</span></button></div>
+              <div id="dashboard-goals" class="goal-list"><p class="empty-state">Deine persönlichen Ziele erscheinen hier.</p></div>
+              <button class="add-goal-link" data-go="planung"><span aria-hidden="true">＋</span> Ein persönliches Ziel setzen</button>
+            </article>
+            <article class="quote-card">
+              <span class="quote-mark" aria-hidden="true">“</span>
+              <p class="eyebrow">GEDANKE FÜR HEUTE</p>
+              <blockquote id="daily-quote">Du darfst stolz auf jeden kleinen Schritt sein.</blockquote>
+              <span class="quote-flower" aria-hidden="true">✿</span>
+              <span class="quote-author">EIN LIEBEVOLLER ERINNERUNG</span>
+            </article>
+          </div>
+
+          <div class="panel recent-panel">
+            <div class="panel-heading"><div><p class="eyebrow">DEIN WEG</p><h2>Zuletzt festgehalten</h2></div></div>
+            <div id="recent-entries" class="entry-list"><p class="empty-state">Deine Einträge werden hier gesammelt.</p></div>
+          </div>
+        </section>
+
+        <section class="view" id="view-routine" aria-labelledby="routine-title" hidden>
+          <div class="page-intro"><p class="eyebrow">GUT FÜR DICH SORGEN</p><h1 id="routine-title">Meine Routine</h1><p>Die kleinen Gewohnheiten, die dir Energie und Ruhe schenken.</p></div>
+          <div class="module-grid">
+            <article class="panel module-card">
+              <div class="module-title"><span class="module-icon blue-icon" aria-hidden="true">◉</span><div><h2>Wasser trinken</h2><p>Jeder Schluck zählt.</p></div></div>
+              <div class="water-meter"><span id="routine-water-total">0</span><small> ml getrunken</small><div class="progress-track"><span id="routine-water-progress" class="progress-fill"></span></div><p class="muted small-text">Tagesziel: <span id="routine-water-goal">2.000</span> ml</p></div>
+              <form id="water-form" class="form-stack">
+                <label for="water-amount">Menge hinzufügen</label>
+                <div class="input-with-action"><input id="water-amount" name="amount" type="number" min="1" max="5000" value="250" required><span>ml</span><button class="button button-primary" type="submit">＋ Hinzufügen</button></div>
+              </form>
+              <form id="water-goal-form" class="inline-setting"><label for="water-goal">Tagesziel anpassen</label><div><input id="water-goal" name="goal" type="number" min="250" max="10000" step="250" value="2000" required><span>ml</span><button class="text-button" type="submit">Speichern</button></div></form>
+              <div id="water-entries" class="entry-list compact-list"></div>
+            </article>
+
+            <article class="panel module-card">
+              <div class="module-title"><span class="module-icon lilac-icon" aria-hidden="true">☾</span><div><h2>Schlaf & Erholung</h2><p>Wie war deine Nacht?</p></div></div>
+              <form id="sleep-form" class="form-stack">
+                <label for="sleep-hours">Schlafdauer</label><div class="input-with-unit"><input id="sleep-hours" name="hours" type="number" min="0" max="24" step="0.25" placeholder="z. B. 7,5" required><span>Stunden</span></div>
+                <label for="sleep-quality">Schlafqualität</label><select id="sleep-quality" name="quality" required><option value="">Bitte auswählen</option><option>Sehr gut</option><option>Gut</option><option>Okay</option><option>Unruhig</option><option>Schlecht</option></select>
+                <label for="sleep-date">Datum der Nacht</label><input id="sleep-date" name="date" type="date" required>
+                <button class="button button-primary" type="submit">Schlaf speichern</button>
+              </form>
+              <div id="sleep-entries" class="entry-list compact-list"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="view" id="view-tagebuch" aria-labelledby="journal-title" hidden>
+          <div class="page-intro"><p class="eyebrow">IN DICH HINEINHÖREN</p><h1 id="journal-title">Mein Tagebuch</h1><p>Halte fest, was dich bewegt – ganz ohne richtig oder falsch.</p></div>
+          <div class="module-grid">
+            <article class="panel module-card">
+              <div class="module-title"><span class="module-icon rose-icon" aria-hidden="true">♡</span><div><h2>Stimmung & Stress</h2><p>Ein kurzer Check-in mit dir selbst.</p></div></div>
+              <form id="mood-form" class="form-stack">
+                <label for="mood">Wie ist deine Stimmung?</label><select id="mood" name="mood" required><option value="">Bitte auswählen</option><option>Sehr gut</option><option>Gut</option><option>Ausgeglichen</option><option>Angespannt</option><option>Niedergeschlagen</option></select>
+                <label for="stress">Dein Stresslevel <span class="muted">(1 = ruhig, 5 = sehr hoch)</span></label><div class="range-row"><input id="stress" name="stress" type="range" min="1" max="5" value="2"><output id="stress-output" for="stress">2</output></div>
+                <label for="mood-note">Was geht dir durch den Kopf? <span class="optional">(optional)</span></label><textarea id="mood-note" name="note" rows="3" placeholder="Ein Gedanke, ein Gefühl oder etwas Schönes …"></textarea>
+                <button class="button button-primary" type="submit">Check-in speichern</button>
+              </form>
+              <div id="mood-entries" class="entry-list compact-list"></div>
+            </article>
+            <article class="panel module-card">
+              <div class="module-title"><span class="module-icon amber-icon" aria-hidden="true">✳</span><div><h2>Beschwerden & Symptome</h2><p>Beobachte, was dein Körper dir sagt.</p></div></div>
+              <form id="symptom-form" class="form-stack">
+                <label for="symptom">Beschwerde oder Symptom</label><input id="symptom" name="symptom" type="text" maxlength="100" placeholder="z. B. Kopfschmerzen" required>
+                <label for="symptom-severity">Intensität <span class="muted">(1 = leicht, 5 = stark)</span></label><div class="range-row"><input id="symptom-severity" name="severity" type="range" min="1" max="5" value="1"><output id="severity-output" for="symptom-severity">1</output></div>
+                <label for="symptom-note">Notiz <span class="optional">(optional)</span></label><textarea id="symptom-note" name="note" rows="3" placeholder="Wann tritt es auf? Was tut dir gut?"></textarea>
+                <button class="button button-primary" type="submit">Eintrag speichern</button>
+              </form>
+              <div id="symptom-entries" class="entry-list compact-list"></div>
+            </article>
+            <article class="panel module-card full-width">
+              <div class="module-title"><span class="module-icon green-icon" aria-hidden="true">◷</span><div><h2>Alltagsgewohnheiten</h2><p>Ein bewusster Blick auf Koffein, Genussmittel und Bildschirmzeit.</p></div></div>
+              <form id="habits-form" class="form-stack">
+                <div class="four-fields">
+                  <div><label for="caffeine">Koffein</label><div class="input-with-unit"><input id="caffeine" name="caffeine" type="number" min="0" max="10000" value="0" required><span>mg</span></div></div>
+                  <div><label for="alcohol">Alkohol</label><div class="input-with-unit"><input id="alcohol" name="alcohol" type="number" min="0" max="100" step="0.5" value="0" required><span>Getränke</span></div></div>
+                  <div><label for="cigarettes">Zigaretten</label><div class="input-with-unit"><input id="cigarettes" name="cigarettes" type="number" min="0" max="500" value="0" required><span>Stück</span></div></div>
+                  <div><label for="screen-time">Bildschirmzeit</label><div class="input-with-unit"><input id="screen-time" name="screenTime" type="number" min="0" max="24" step="0.25" value="0" required><span>Stunden</span></div></div>
+                </div>
+                <button class="button button-primary" type="submit">Tagesübersicht speichern</button>
+              </form>
+              <div id="habits-entries" class="entry-list compact-list"></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="view" id="view-planung" aria-labelledby="planning-title" hidden>
+          <div class="page-intro"><p class="eyebrow">VORAUSSCHAUEND FÜR DICH SORGEN</p><h1 id="planning-title">Meine Planung</h1><p>Behalte Medikamente, Termine und deine persönlichen Ziele im Blick.</p></div>
+          <div class="module-grid">
+            <article class="panel module-card">
+              <div class="module-title"><span class="module-icon lilac-icon" aria-hidden="true">＋</span><div><h2>Medikamente</h2><p>Deine Notizen zu Medikamenten und Einnahme.</p></div></div>
+              <form id="medication-form" class="form-stack">
+                <label for="med-name">Name des Medikaments</label><input id="med-name" name="name" type="text" maxlength="100" required>
+                <label for="med-schedule">Einnahmehinweis <span class="optional">(optional)</span></label><input id="med-schedule" name="schedule" type="text" maxlength="120" placeholder="z. B. morgens nach dem Frühstück">
+                <label for="med-note">Notiz <span class="optional">(optional)</span></label><textarea id="med-note" name="note" rows="2"></textarea>
+                <button class="button button-primary" type="submit">Medikament notieren</button>
+              </form>
+              <div id="medication-entries" class="entry-list compact-list"></div>
+            </article>
+            <article class="panel module-card">
+              <div class="module-title"><span class="module-icon blue-icon" aria-hidden="true">▤</span><div><h2>Arzttermine</h2><p>Wichtige Termine an einem Ort.</p></div></div>
+              <form id="appointment-form" class="form-stack">
+                <label for="appointment-name">Arztpraxis oder Anlass</label><input id="appointment-name" name="name" type="text" maxlength="100" required>
+                <div class="two-fields"><div><label for="appointment-date">Datum</label><input id="appointment-date" name="date" type="date" required></div><div><label for="appointment-time">Uhrzeit <span class="optional">(optional)</span></label><input id="appointment-time" name="time" type="time"></div></div>
+                <label for="appointment-note">Notiz <span class="optional">(optional)</span></label><textarea id="appointment-note" name="note" rows="2" placeholder="Fragen oder Unterlagen"></textarea>
+                <button class="button button-primary" type="submit">Termin speichern</button>
+              </form>
+              <div id="appointment-entries" class="entry-list compact-list"></div>
+            </article>
+            <article class="panel module-card full-width">
+              <div class="module-title"><span class="module-icon green-icon" aria-hidden="true">✧</span><div><h2>Persönliche Gesundheitsziele</h2><p>Was möchtest du für dich erreichen? Jeder Anfang darf klein sein.</p></div></div>
+              <form id="goal-form" class="goal-form">
+                <label class="sr-only" for="goal-title">Dein persönliches Ziel</label><input id="goal-title" name="title" type="text" maxlength="120" placeholder="z. B. Jeden Tag eine Runde an der frischen Luft" required>
+                <button class="button button-primary" type="submit">＋ Ziel hinzufügen</button>
+              </form>
+              <div id="goal-entries" class="goal-list"><p class="empty-state">Dein erstes Ziel kann ganz klein anfangen.</p></div>
+            </article>
+          </div>
+        </section>
+
+        <section class="view" id="view-ernaehrung" aria-labelledby="food-title" hidden>
+          <div class="page-intro"><p class="eyebrow">MIT GENUSS BEI DIR SEIN</p><h1 id="food-title">Ernährung</h1><p>Notiere deine Mahlzeiten und sammle Ideen, die dir guttun.</p></div>
+          <article class="panel module-card narrow-panel">
+            <div class="module-title"><span class="module-icon amber-icon" aria-hidden="true">✿</span><div><h2>Mahlzeit oder Rezept</h2><p>Was gab es heute – oder was möchtest du ausprobieren?</p></div></div>
+            <form id="meal-form" class="form-stack">
+              <label for="meal-name">Mahlzeit oder Rezept</label><input id="meal-name" name="name" type="text" maxlength="120" placeholder="z. B. Ofengemüse mit Feta" required>
+              <label for="meal-type">Kategorie</label><select id="meal-type" name="type" required><option>Frühstück</option><option>Mittagessen</option><option>Abendessen</option><option>Snack</option><option>Rezeptidee</option></select>
+              <label for="meal-note">Zutaten oder Notiz <span class="optional">(optional)</span></label><textarea id="meal-note" name="note" rows="4" placeholder="Zutaten, Rezeptidee oder wie es dir geschmeckt hat …"></textarea>
+              <button class="button button-primary" type="submit">Mahlzeit speichern</button>
+            </form>
+            <div id="meal-entries" class="entry-list"></div>
+          </article>
+        </section>
+
+        <section class="view" id="view-bewegung" aria-labelledby="movement-title" hidden>
+          <div class="page-intro"><p class="eyebrow">BEWEGUNG IN DEINEM TEMPO</p><h1 id="movement-title">Bewegung & Sport</h1><p>Spaziergang, Dehnen oder Lieblingssport – jede Bewegung ist wertvoll.</p></div>
+          <article class="panel module-card narrow-panel">
+            <div class="module-title"><span class="module-icon green-icon" aria-hidden="true">↗</span><div><h2>Aktivität festhalten</h2><p>Feiere, was dein Körper heute geschafft hat.</p></div></div>
+            <form id="exercise-form" class="form-stack">
+              <label for="exercise-name">Aktivität</label><input id="exercise-name" name="name" type="text" maxlength="100" placeholder="z. B. Spaziergang, Yoga, Radfahren" required>
+              <div class="two-fields"><div><label for="exercise-minutes">Dauer</label><div class="input-with-unit"><input id="exercise-minutes" name="minutes" type="number" min="1" max="1440" required><span>Minuten</span></div></div>
+                <div><label for="exercise-intensity">Intensität</label><select id="exercise-intensity" name="intensity"><option>Sanft</option><option selected>Moderat</option><option>Kräftig</option></select></div></div>
+              <label for="exercise-note">Wie hat es sich angefühlt? <span class="optional">(optional)</span></label><textarea id="exercise-note" name="note" rows="3"></textarea>
+              <button class="button button-primary" type="submit">Bewegung speichern</button>
+            </form>
+            <div id="exercise-entries" class="entry-list"></div>
+          </article>
+        </section>
+
+        <footer class="page-footer"><span>Mit Fürsorge für dich gemacht <span aria-hidden="true">♡</span></span><span>Kein Ersatz für medizinische Beratung.</span></footer>
+      </main>
+    </div>
+  </body>
+</html>
