@@ -6,16 +6,33 @@
     <meta name="theme-color" content="#f6f7f3">
     <meta name="description" content="Dein persönlicher Alltagstracker für Wohlbefinden, Routinen und Gesundheit.">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
-    <title>Laras Alltagstracker</title>
+    <title>MindfulMe</title>
     <link rel="stylesheet" href="styles.css">
     <script src="app.js" defer></script>
   </head>
   <body>
-    <div class="app-shell">
+    <main id="profile-screen" class="profile-screen">
+      <div class="profile-card panel">
+        <p class="eyebrow">DEIN RAUM FÜR WOHLBEFINDEN</p>
+        <h1>MindfulMe</h1>
+        <p class="profile-intro">Willkommen! Wie möchtest du deinen Alltag festhalten?</p>
+        <form id="profile-form" class="form-stack">
+          <label for="profile-name">Dein Name</label>
+          <input id="profile-name" type="text" maxlength="40" autocomplete="given-name" placeholder="Dein Name" required>
+          <button type="submit" class="button button-primary">Meinen Bereich öffnen</button>
+        </form>
+        <p class="profile-help">Dein Name und deine Einträge bleiben in diesem Browser auf diesem Gerät. Hier gibt es ein persönliches lokales Profil, kein passwortgeschütztes Konto.</p>
+        <div class="profile-divider"></div>
+        <button type="button" class="button button-secondary" id="guest-start">Als Gast Lara starten</button>
+        <p class="profile-help">Zum Vorführen: Gastdaten sind getrennt und werden beim Verlassen des Gastbereichs oder Schließen dieser Registerkarte gelöscht.</p>
+        <p id="profile-error" class="profile-error" role="alert" hidden></p>
+      </div>
+    </main>
+    <div class="app-shell" id="app-shell" hidden>
       <aside class="sidebar" aria-label="Hauptnavigation">
-        <a class="brand" href="#start" aria-label="Laras Alltagstracker – Startseite">
-          <span class="brand-mark" aria-hidden="true">l</span>
-          <span><strong>laras</strong><small>ALLTAGSTRACKER</small></span>
+        <a class="brand" href="#start" aria-label="MindfulMe – Startseite">
+          <span class="brand-mark" aria-hidden="true">m</span>
+          <span><strong>MindfulMe</strong><small>ALLTAGSTRACKER</small></span>
         </a>
 
         <p class="nav-caption">MENÜ</p>
@@ -39,7 +56,7 @@
       <main class="main-content">
         <header class="topbar">
           <div class="breadcrumb"><span>Mein Bereich</span><span aria-hidden="true">/</span><strong id="page-name">Überblick</strong></div>
-          <div class="topbar-date"><span class="online-dot"></span><span id="today-label"></span></div>
+          <div class="topbar-actions"><div class="topbar-date"><span class="online-dot"></span><span id="today-label"></span></div><button type="button" class="button button-secondary" id="switch-profile">Profil wechseln</button></div>
         </header>
 
         <div id="storage-notice" class="storage-notice" role="status" hidden></div>
@@ -48,7 +65,7 @@
           <div class="welcome-row">
             <div>
               <p class="eyebrow" id="welcome-date">DEIN TAG, DEIN TEMPO</p>
-              <h1 id="welcome-title">Guten Tag, Lara <span class="wave" aria-hidden="true">✳</span></h1>
+              <h1 id="welcome-title">Guten Tag, <span id="welcome-name"></span> <span class="wave" aria-hidden="true">✳</span></h1>
               <p class="welcome-copy">Schön, dass du da bist. Wie geht es dir heute?</p>
             </div>
             <button class="button button-primary" data-go="tagebuch"><span aria-hidden="true">＋</span> Check-in machen</button>

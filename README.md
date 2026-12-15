@@ -1,4 +1,4 @@
-# Laras Alltagstracker
+# MindfulMe
 
 Eine deutschsprachige, responsive Web-App zum Festhalten von Alltags- und Gesundheitsgewohnheiten.
 
@@ -8,7 +8,7 @@ Eine deutschsprachige, responsive Web-App zum Festhalten von Alltags- und Gesund
 
 ## Funktionen
 
-- Startseite mit Tagesüberblick, Gesundheitszielen und täglichen Motivationssprüchen
+- Startseite mit persönlichem Namen oder getrenntem Gastbereich „Lara“; Tagesüberblick, Gesundheitsziele und tägliche Motivationssprüche
 - Wasserzufuhr mit anpassbarem Tagesziel und Schlafdauer samt Schlafqualität
 - BMI-Rechner mit Hinweis zur Einordnung als grober Orientierungswert für Erwachsene
 - Stimmung, Stresslevel und Beschwerden/Symptome
@@ -26,7 +26,9 @@ Eine deutschsprachige, responsive Web-App zum Festhalten von Alltags- und Gesund
 
 ## Datenspeicherung und Datenschutz
 
-Einträge werden lokal im `localStorage` des verwendeten Browsers gespeichert und nicht an einen Server übertragen. Sie sind an diesen Browser und dieses Gerät gebunden. Wer Zugriff auf dasselbe Browserprofil hat, kann die Einträge ebenfalls sehen. Mit „Daten exportieren“ lässt sich eine JSON-Sicherung herunterladen; „Alle Daten löschen“ entfernt die gespeicherten Tracker-Daten aus dem Browser.
+Das persönliche Profil und seine Einträge werden lokal im `localStorage` des verwendeten Browsers gespeichert und nicht an einen Server übertragen. Vorhandene Tracker-Einträge bleiben beim ersten Öffnen des persönlichen Profils erhalten. Es gibt ein persönliches Profil pro Browserprofil: Eine Änderung des Namens erstellt kein neues Profil und bietet keinen Passwortschutz. Wer Zugriff auf dasselbe Browserprofil hat, kann die Einträge ebenfalls sehen.
+
+Der Gastbereich „Lara“ nutzt getrennten `sessionStorage` und verändert die persönlichen Daten nicht. Seine Daten werden beim Profilwechsel gelöscht und normalerweise beim Schließen der Registerkarte entfernt; Browser können bei einer Sitzungswiederherstellung geschlossene Registerkarten samt Sitzungsdaten wiederherstellen. Mit „Profil wechseln“ lässt sich der Gastbereich ausdrücklich beenden. „Daten exportieren“ sichert das aktuell geöffnete Profil als JSON; „Alle Daten löschen“ entfernt nur dessen Tracker-Daten.
 
 Für jeden vorhandenen Eintrag gibt es 10 XP, für jede pro Tag erfüllte Wasser-, Stimmungs- oder Bewegungsquest weitere 20 XP. Je 100 XP steigt das Level. Fortschritt und Abzeichen werden aus den vorhandenen Einträgen errechnet; gelöschte Einträge zählen nicht mehr. Der Pflegezustand des Begleiters beträgt am letzten Eintragstag 100 % und sinkt an jedem folgenden Tag ohne Eintrag um 20 Prozentpunkte; der Begleiter bleibt immer erhalten.
 

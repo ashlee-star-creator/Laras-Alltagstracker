@@ -2,6 +2,8 @@
 
 (() => {
   const STORAGE_KEY = "laras-alltagstracker";
+  const PROFILE_NAME_KEY = "mindfulme-profile-name";
+  const GUEST_STORAGE_KEY = "mindfulme-guest";
   const categories = [
     "water", "sleep", "mood", "symptoms", "habits", "medications",
     "appointments", "goals", "meals", "exercise",
@@ -18,6 +20,7 @@
     logs: Object.fromEntries(categories.map((category) => [category, []])),
   });
   let state = initialState();
+  let profile = null;
   let storageAvailable = true;
   let stepCounterActive = false;
   let stepCountDirty = 0;
@@ -49,7 +52,8 @@
 
   function loadState() {
     try {
-      const saved = localStorage.getItem(STORAGE_KEY);
+      const saved = (profile === "guest" ? sessionStorage : localStorage)
+        .getItem(profile === "guest" ? GUEST_STORAGE_KEY : STORAGE_KEY);
       if (!saved) return initialState();
       const parsed = JSON.parse(saved);
       if (!parsed || typeof parsed !== "object" || typeof parsed.logs !== "object") {
@@ -93,7 +97,8 @@
   function saveState() {
     if (!storageAvailable) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      (profile === "guest" ? sessionStorage : localStorage)
+        .setItem(profile === "guest" ? GUEST_STORAGE_KEY : STORAGE_KEY, JSON.stringify(state));
     } catch (error) {
       storageAvailable = false;
       showStorageNotice("Dein Browser kann Daten gerade nicht dauerhaft speichern. Neue Einträge bleiben nur bis zum Schließen dieser Seite verfügbar.");
@@ -942,15 +947,63 @@
   }
 
   function setup() {
-    state = loadState();
     renderDate();
     scheduleDailyRefresh();
-    loadRecipePreferences();
     renderSnacks();
-    $("#pet-type").value = state.settings.pet?.type || "";
-    $("#pet-name").value = state.settings.pet?.name || "";
     $("#sleep-date").value = previousDayISO();
     $("#appointment-date").value = todayISO();
+
+    try {
+      $("#profile-name").value = localStorage.getItem(PROFILE_NAME_KEY) || "";
+    } catch (error) {
+      $("#profile-error").textContent = "Dein Name kann gerade nicht aus dem Browserspeicher gelesen werden.";
+      $("#profile-error").hidden = false;
+    }
+
+    function openProfile(kind, name) {
+      profile = kind;
+      storageAvailable = true;
+      $("#storage-notice").hidden = true;
+      $("#profile-screen").hidden = true;
+      $("#app-shell").hidden = false;
+      state = loadState();
+      setText("#welcome-name", name);
+      loadRecipePreferences();
+      $("#pet-type").value = state.settings.pet?.type || "";
+      $("#pet-name").value = state.settings.pet?.name || "";
+      render();
+      setView("start");
+    }
+
+    $("#profile-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = $("#profile-name");
+      const name = input.value.trim();
+      input.setCustomValidity(name ? "" : "Bitte gib deinen Namen ein.");
+      if (!event.currentTarget.reportValidity()) return;
+      try {
+        localStorage.setItem(PROFILE_NAME_KEY, name);
+      } catch (error) {
+        $("#profile-error").textContent = "Dein Name kann nicht gespeichert werden. Bitte prüfe die Browsereinstellungen.";
+        $("#profile-error").hidden = false;
+        return;
+      }
+      openProfile("personal", name);
+    });
+    $("#profile-name").addEventListener("input", (event) => event.currentTarget.setCustomValidity(""));
+    $("#guest-start").addEventListener("click", () => openProfile("guest", "Lara"));
+    $("#switch-profile").addEventListener("click", () => {
+      stopStepCounter();
+      if (profile === "guest") {
+        try {
+          sessionStorage.removeItem(GUEST_STORAGE_KEY);
+        } catch (error) {
+          showStorageNotice("Die Gastdaten konnten nicht gelöscht werden. Bitte lösche die Websitedaten in deinen Browsereinstellungen.");
+          return;
+        }
+      }
+      window.location.reload();
+    });
 
     handleForm("water-form", "water", (values) => ({ amount: Number(values.amount) }));
     handleForm("sleep-form", "sleep", (values) => ({ hours: Number(values.hours), quality: values.quality, date: values.date }));
@@ -1126,19 +1179,22 @@
       const url = URL.createObjectURL(data);
       const link = document.createElement("a");
       link.href = url;
-      link.download = `laras-alltagstracker-${todayISO()}.json`;
+      link.download = `mindfulme-${todayISO()}.json`;
       link.click();
       URL.revokeObjectURL(url);
     });
     $("#delete-data").addEventListener("click", () => {
-      if (!window.confirm("Möchtest du wirklich alle gespeicherten Einträge und Ziele auf diesem Gerät löschen?")) return;
+      if (!window.confirm(profile === "guest"
+        ? "Möchtest du alle Einträge und Ziele im Gastbereich löschen?"
+        : "Möchtest du alle Einträge und Ziele in deinem persönlichen Profil auf diesem Gerät löschen?")) return;
       stopStepCounter();
       state = initialState();
       $("#pet-form").reset();
       $("#pet-name").setCustomValidity("");
       weekOffset = 0;
       try {
-        localStorage.removeItem(STORAGE_KEY);
+        (profile === "guest" ? sessionStorage : localStorage)
+          .removeItem(profile === "guest" ? GUEST_STORAGE_KEY : STORAGE_KEY);
         storageAvailable = true;
         $("#storage-notice").hidden = true;
       } catch (error) {
@@ -1148,7 +1204,6 @@
       render();
     });
 
-    render();
   }
 
   setup();
