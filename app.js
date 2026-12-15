@@ -23,6 +23,7 @@
   let lastStepAt = 0;
   let aboveStepThreshold = false;
   let lastSensorSaveAt = 0;
+  let selectedMeal = "Alle";
 
   const $ = (selector, root = document) => root.querySelector(selector);
   const todayISO = () => {
@@ -284,7 +285,6 @@
     const container = $("#recipe-suggestions");
     const preferences = state.settings.recipePreferences;
     const allergies = [...preferences.allergies, ...preferences.otherAllergies];
-    const selectedMeal = $("#meal-filter")?.dataset.selected || "Alle";
     const candidates = recipes.filter((recipe) =>
       !allergies.some((allergy) => recipeIsAllergen(recipe, allergy))
       && !preferences.dislikes.some((dislike) => recipeContains(recipe, dislike))
@@ -903,27 +903,26 @@
     });
     const setNutritionMode = (mode) => {
       document.querySelectorAll(".nutrition-choice").forEach((button) => {
-        button.classList.toggle("active", button.dataset.nutrition === mode);
+        const active = button.dataset.nutrition === mode;
+        button.classList.toggle("active", active);
+        button.setAttribute("aria-pressed", String(active));
       });
-      const recipeMode = mode === "recipes";
+      const recipeMode = mode !== "snacks";
       $("#recipe-preferences-panel").hidden = !recipeMode;
       $("#recipe-heading").hidden = !recipeMode;
-      $("#meal-filter").hidden = !recipeMode;
       $("#recipe-suggestions").hidden = !recipeMode;
       $("#snack-heading").hidden = recipeMode;
       $("#snack-suggestions").hidden = recipeMode;
-      if (recipeMode) renderRecipes();
-      if (!recipeMode) renderSnacks();
+      if (recipeMode) {
+        selectedMeal = mode;
+        setText("#recipe-meal-title", mode);
+        renderRecipes();
+      } else {
+        renderSnacks();
+      }
     };
     document.querySelectorAll("[data-nutrition]").forEach((button) => {
       button.addEventListener("click", () => setNutritionMode(button.dataset.nutrition));
-    });
-    document.querySelectorAll("[data-meal]").forEach((button) => {
-      button.addEventListener("click", () => {
-        document.querySelectorAll("[data-meal]").forEach((item) => item.classList.toggle("active", item === button));
-        $("#meal-filter").dataset.selected = button.dataset.meal;
-        renderRecipes();
-      });
     });
     $("#snack-craving").addEventListener("change", renderSnacks);
     $("#start-step-counter").addEventListener("click", startStepCounter);

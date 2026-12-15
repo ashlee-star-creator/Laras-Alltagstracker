@@ -18,7 +18,7 @@ Eine deutschsprachige, responsive Web-App zum Festhalten von Alltags- und Gesund
 - Mahlzeiten, Rezeptideen sowie Bewegung und Sport
 - 50 Rezepte mit Illustrationen, Zutatenmengen und Schritt-für-Schritt-Anleitungen; Vorschläge nach vegan, vegetarisch, Allergien, Abneigungen und Vorlieben filtern und Rezepte bewerten oder merken
 - Gesunde Snack-Ideen mit Illustrationen, Zutaten und Anleitung, auswählbar nach Süßem, Salzigem, Schokolade, Knusprigem oder Schnellem
-- Rezeptideen und Snacks werden über eigene Auswahlkarten geöffnet; Rezepte lassen sich nach Frühstück, Mittagessen und Abendessen filtern
+- Frühstück, Mittagessen, Abendessen und Snacks werden über eigene Auswahlkarten geöffnet
 - Bewegungssensor-Schrittzähler mit persönlichem Tagesziel
 - Einzelne Einträge löschen und alle Daten als JSON exportieren
 

@@ -236,8 +236,10 @@
         <section class="view" id="view-ernaehrung" aria-labelledby="food-title" hidden>
           <div class="page-intro"><p class="eyebrow">MIT GENUSS BEI DIR SEIN</p><h1 id="food-title">Ernährung</h1><p>Entdecke neue Gerichte, die zu dir passen, und notiere deine Mahlzeiten.</p></div>
           <div class="nutrition-selector" aria-label="Ernährungsbereich wählen">
-            <button type="button" class="nutrition-choice" data-nutrition="recipes"><span aria-hidden="true">✿</span><strong>Rezeptideen</strong><small>Frühstück, Mittagessen und Abendessen</small></button>
-            <button type="button" class="nutrition-choice" data-nutrition="snacks"><span aria-hidden="true">◇</span><strong>Snacks</strong><small>Gesunde Ideen für deinen Heißhunger</small></button>
+            <button type="button" class="nutrition-choice" data-nutrition="Frühstück" aria-pressed="false"><span aria-hidden="true">☀</span><strong>Frühstück</strong><small>Ideen für den Start in den Tag</small></button>
+            <button type="button" class="nutrition-choice" data-nutrition="Mittagessen" aria-pressed="false"><span aria-hidden="true">✿</span><strong>Mittagessen</strong><small>Rezepte für die Mittagszeit</small></button>
+            <button type="button" class="nutrition-choice" data-nutrition="Abendessen" aria-pressed="false"><span aria-hidden="true">☾</span><strong>Abendessen</strong><small>Ideen für den Abend</small></button>
+            <button type="button" class="nutrition-choice" data-nutrition="snacks" aria-pressed="false"><span aria-hidden="true">◇</span><strong>Snacks</strong><small>Ideen für zwischendurch</small></button>
           </div>
           <article class="panel module-card recipe-preferences" id="recipe-preferences-panel" hidden>
             <div class="module-title"><span class="module-icon green-icon" aria-hidden="true">♡</span><div><h2>Dein Geschmack</h2><p>Damit die Vorschläge zu dir passen.</p></div></div>
@@ -274,13 +276,7 @@
             </form>
             <p class="safety-note">Wichtig: Bitte prüfe bei Allergien immer selbst Zutatenlisten und mögliche Spuren. Die Vorschläge und Filter können keine Sicherheit vor allergischen Reaktionen garantieren.</p>
           </article>
-          <div class="section-heading recipe-heading" id="recipe-heading" hidden><div><p class="eyebrow">FÜR DICH AUSGESUCHT</p><h2>Rezepte zum Nachkochen</h2></div><span class="muted small-text">Zutaten, Schritte und Illustrationen für jedes Rezept</span></div>
-          <div class="meal-filter" id="meal-filter" hidden aria-label="Mahlzeit auswählen">
-            <button type="button" class="meal-filter-button active" data-meal="Alle">Alle Mahlzeiten</button>
-            <button type="button" class="meal-filter-button" data-meal="Frühstück">Frühstück</button>
-            <button type="button" class="meal-filter-button" data-meal="Mittagessen">Mittagessen</button>
-            <button type="button" class="meal-filter-button" data-meal="Abendessen">Abendessen</button>
-          </div>
+          <div class="section-heading recipe-heading" id="recipe-heading" hidden><div><p class="eyebrow">FÜR DICH AUSGESUCHT</p><h2 id="recipe-meal-title">Rezepte zum Nachkochen</h2></div><span class="muted small-text">Zutaten, Schritte und Illustrationen für jedes Rezept</span></div>
           <div id="recipe-suggestions" class="recipe-grid" aria-live="polite" hidden></div>
           <div class="section-heading snack-heading" id="snack-heading" hidden>
             <div><p class="eyebrow">SANFT DURCH DEN HEISSHUNGER</p><h2>Gesunde Snack-Ideen</h2></div>
