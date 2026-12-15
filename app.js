@@ -6,7 +6,7 @@
   const GUEST_STORAGE_KEY = "mindfulme-guest";
   const categories = [
     "water", "sleep", "mood", "symptoms", "habits", "medications",
-    "appointments", "goals", "meals", "exercise",
+    "appointments", "goals", "meals", "exercise", "plans",
   ];
   const initialState = () => ({
     settings: {
@@ -87,7 +87,7 @@
         if (Array.isArray(parsed.logs[category])) fresh.logs[category] = parsed.logs[category];
       }
       return fresh;
-    } catch (error) {
+    } catch {
       storageAvailable = false;
       showStorageNotice("Gespeicherte Daten konnten nicht gelesen werden. Neue Einträge bleiben nur bis zum Schließen dieser Seite verfügbar.");
       return initialState();
@@ -140,6 +140,7 @@
     goals: { label: "Gesundheitsziel", icon: "✧" },
     meals: { label: "Mahlzeit", icon: "✿" },
     exercise: { label: "Bewegung", icon: "↗" },
+    plans: { label: "Plan", icon: "▧" },
   };
 
   const recipes = [
@@ -293,19 +294,24 @@
     return ["Abendessen"];
   }
 
-  function renderRecipes() {
-    const container = $("#recipe-suggestions");
+  function getRecipeCandidates(meal) {
     const preferences = state.settings.recipePreferences;
     const allergies = [...preferences.allergies, ...preferences.otherAllergies];
-    renderSavedRecipes();
     const candidates = recipes.filter((recipe) =>
       !allergies.some((allergy) => recipeIsAllergen(recipe, allergy))
       && !preferences.dislikes.some((dislike) => recipeContains(recipe, dislike))
-      && (selectedMeal === "Alle" || recipeMealTypes(recipe).includes(selectedMeal))
+      && (meal === "Alle" || recipeMealTypes(recipe).includes(meal))
       && (preferences.diet === "Alle"
         || (preferences.diet === "Vegan" && recipe.diet === "Vegan")
         || (preferences.diet === "Vegetarisch" && ["Vegan", "Vegetarisch"].includes(recipe.diet))));
     candidates.sort((a, b) => recipeScore(b, preferences) - recipeScore(a, preferences));
+    return candidates;
+  }
+
+  function renderRecipes() {
+    const container = $("#recipe-suggestions");
+    renderSavedRecipes();
+    const candidates = getRecipeCandidates(selectedMeal);
     container.replaceChildren();
     if (!candidates.length) {
       const empty = document.createElement("p");
@@ -502,6 +508,7 @@
       case "goals": return entry.title;
       case "meals": return entry.name;
       case "exercise": return entry.name;
+      case "plans": return entry.title;
       default: return "Eintrag";
     }
   }
@@ -518,6 +525,7 @@
       case "goals": return entry.done ? "Erledigt – gut gemacht!" : "Ein Schritt nach dem anderen.";
       case "meals": return `${entry.type}${entry.note ? ` · ${entry.note}` : ""}`;
       case "exercise": return `${entry.minutes} Minuten · ${entry.intensity}${entry.note ? ` · ${entry.note}` : ""}`;
+      case "plans": return entry.kind === "upload" ? `Hochgeladen · ${entry.fileName}` : "Automatisch aus deinen Einträgen erstellt";
       default: return "";
     }
   }
@@ -573,6 +581,87 @@
       return;
     }
     for (const entry of entries) container.append(createEntryRow(category, entry));
+  }
+
+  function renderPlans() {
+    const container = $("#plan-entries");
+    if (!container) return;
+    container.replaceChildren();
+    const plans = state.logs.plans;
+    if (!plans.length) {
+      const empty = document.createElement("p");
+      empty.className = "empty-state";
+      empty.textContent = "Noch keine Pläne gespeichert. Lade eine Datei hoch oder erstelle einen Wochenvorschlag.";
+      container.append(empty);
+      return;
+    }
+    for (const plan of plans) {
+      const row = createEntryRow("plans", plan);
+      const content = row.querySelector(".entry-content");
+      if (plan.kind === "generated" && typeof plan.content === "string") {
+        const text = document.createElement("pre");
+        text.className = "plan-content";
+        text.textContent = plan.content;
+        content.append(text);
+      } else if (plan.kind === "upload" && typeof plan.fileData === "string") {
+        if (typeof plan.fileText === "string") {
+          const text = document.createElement("pre");
+          text.className = "plan-content plan-file-text";
+          text.textContent = plan.fileText;
+          content.append(text);
+        }
+        const download = document.createElement("a");
+        download.className = "plan-download";
+        download.href = plan.fileData;
+        download.download = plan.fileName;
+        download.textContent = `Datei herunterladen: ${plan.fileName}`;
+        content.append(download);
+      }
+      container.append(row);
+    }
+  }
+
+  function generateWeeklyPlan() {
+    const weekdays = ["Montag", "Dienstag", "Mittwoch", "Donnerstag", "Freitag", "Samstag", "Sonntag"];
+    const mealTypes = ["Frühstück", "Mittagessen", "Abendessen"];
+    const recentMeals = state.logs.meals.slice(0, 7);
+    const recentActivities = state.logs.exercise.slice(0, 7);
+    const activityNames = [...new Set(recentActivities.map((entry) => entry.name).filter(Boolean))];
+    const averageMinutes = recentActivities.length
+      ? Math.round(recentActivities.reduce((sum, entry) => sum + (Number(entry.minutes) || 0), 0) / recentActivities.length)
+      : 20;
+    const suggestedMinutes = Math.max(10, Math.min(30, averageMinutes));
+    const lines = [
+      `Dein Wochenvorschlag · erstellt am ${formatDate(new Date(), { day: "numeric", month: "long", year: "numeric" })}`,
+      `Berücksichtigt: ${recentMeals.length} zuletzt gespeicherte Mahlzeiten und ${recentActivities.length} Bewegungseinträge.`,
+      "Die Mahlzeiten orientieren sich an deinen Ernährungsfiltern. Vorschläge sind optional; plane Pausen und passe alles an dein Wohlbefinden an.",
+      "",
+    ];
+
+    weekdays.forEach((day, dayIndex) => {
+      lines.push(day);
+      for (const mealType of mealTypes) {
+        const candidates = getRecipeCandidates(mealType);
+        const savedMealsForType = recentMeals.filter((entry) => entry.type === mealType && entry.name);
+        const savedMeal = savedMealsForType.length ? savedMealsForType[dayIndex % savedMealsForType.length] : null;
+        const matchingRecipe = savedMeal && candidates.find((recipe) => normalizeFood(recipe.name) === normalizeFood(savedMeal.name));
+        const recipe = candidates.length ? candidates[(dayIndex * mealTypes.length + mealTypes.indexOf(mealType)) % candidates.length] : null;
+        const idea = matchingRecipe
+          ? `${matchingRecipe.name} (hast du schon eingetragen)`
+          : recipe ? recipe.name : "Wähle eine Mahlzeit nach deinen Vorlieben";
+        lines.push(`  ${mealType}: ${idea}`);
+      }
+      const movementDays = [0, 2, 5].includes(dayIndex);
+      if (movementDays) {
+        const activity = activityNames.length ? activityNames[dayIndex % activityNames.length] : "Spaziergang oder sanftes Dehnen";
+        lines.push(`  Bewegung: ${activity} – etwa ${suggestedMinutes} Minuten, wenn es sich gut anfühlt`);
+      } else {
+        lines.push("  Erholung: Pause oder leichte Bewegung nach Lust und Energie");
+      }
+      lines.push("");
+    });
+    lines.push("Hinweis: Dieser automatisch erstellte Vorschlag ist keine medizinische oder ernährungstherapeutische Beratung. Bei gesundheitlichen Fragen oder Einschränkungen hole dir fachlichen Rat.");
+    addEntry("plans", { title: `Wochenplan vom ${todayISO()}`, kind: "generated", content: lines.join("\n") });
   }
 
   function renderGoals(containerSelector, limit = Infinity) {
@@ -742,7 +831,8 @@
   }
 
   function trackedEntries() {
-    return categories.flatMap((category) => state.logs[category].map((entry) => ({ category, entry })));
+    return categories.filter((category) => category !== "plans")
+      .flatMap((category) => state.logs[category].map((entry) => ({ category, entry })));
   }
 
   function renderProgress() {
@@ -864,6 +954,7 @@
     renderEntries("appointments", "#appointment-entries", { limit: 5 });
     renderEntries("meals", "#meal-entries", { limit: 10 });
     renderEntries("exercise", "#exercise-entries", { limit: 10 });
+    renderPlans();
   }
 
   function formValues(form) {
@@ -906,7 +997,7 @@
       if (active) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     });
-    const titles = { start: "Überblick", routine: "Meine Routine", tagebuch: "Tagebuch", planung: "Planung", ernaehrung: "Ernährung", bewegung: "Bewegung", fortschritt: "Mein Fortschritt" };
+    const titles = { start: "Überblick", routine: "Meine Routine", tagebuch: "Tagebuch", planung: "Planung", ernaehrung: "Ernährung", bewegung: "Bewegung", fortschritt: "Mein Fortschritt", plaene: "Pläne" };
     setText("#page-name", titles[name] || titles.start);
     if (name === "fortschritt") renderProgress();
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1071,6 +1162,53 @@
     handleForm("exercise-form", "exercise", (values) => ({
       name: escapeText(values.name), minutes: Number(values.minutes), intensity: values.intensity, note: escapeText(values.note),
     }));
+    $("#plan-upload-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const form = event.currentTarget;
+      const fileInput = $("#plan-file");
+      if (!form.reportValidity()) return;
+      const file = fileInput.files[0];
+      if (!file) return;
+      const extension = file.name.split(".").pop().toLocaleLowerCase("en-US");
+      if (!["pdf", "txt", "csv"].includes(extension)) {
+        showStorageNotice("Bitte lade einen PDF-, TXT- oder CSV-Plan hoch.");
+        return;
+      }
+      if (file.size === 0 || file.size > 1024 * 1024) {
+        showStorageNotice("Die Datei darf nicht leer sein und höchstens 1 MB groß sein.");
+        return;
+      }
+      const reader = new FileReader();
+      reader.addEventListener("error", () => showStorageNotice("Die Datei konnte nicht gelesen werden. Bitte versuche es erneut."));
+      reader.addEventListener("load", () => {
+        if (typeof reader.result !== "string") {
+          showStorageNotice("Die Datei konnte nicht gelesen werden. Bitte versuche es erneut.");
+          return;
+        }
+        let fileText = "";
+        if (extension === "txt" || extension === "csv") {
+          try {
+            const encoded = reader.result.split(",")[1];
+            const bytes = Uint8Array.from(atob(encoded), (character) => character.charCodeAt(0));
+            fileText = new TextDecoder().decode(bytes);
+          } catch (error) {
+            showStorageNotice("Der Textinhalt der Datei konnte nicht gelesen werden. Bitte prüfe die Datei und versuche es erneut.");
+            return;
+          }
+        }
+        addEntry("plans", {
+          title: file.name,
+          kind: "upload",
+          fileName: file.name,
+          fileType: file.type || (extension === "pdf" ? "application/pdf" : "text/plain"),
+          fileData: reader.result,
+          fileText,
+        });
+        form.reset();
+      });
+      reader.readAsDataURL(file);
+    });
+    $("#generate-week-plan").addEventListener("click", generateWeeklyPlan);
 
     $("#goal-form").addEventListener("submit", (event) => {
       event.preventDefault();

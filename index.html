@@ -43,6 +43,7 @@
           <button class="nav-link" data-view="planung"><span aria-hidden="true">▤</span> Planung</button>
           <button class="nav-link" data-view="ernaehrung"><span aria-hidden="true">✿</span> Ernährung</button>
           <button class="nav-link" data-view="bewegung"><span aria-hidden="true">↗</span> Bewegung</button>
+          <button class="nav-link" data-view="plaene"><span aria-hidden="true">▧</span> Pläne</button>
           <button class="nav-link" data-view="fortschritt"><span aria-hidden="true">✧</span> Mein Fortschritt</button>
         </nav>
 
@@ -396,6 +397,30 @@
             </form>
             <div id="exercise-entries" class="entry-list"></div>
           </article>
+        </section>
+
+        <section class="view" id="view-plaene" aria-labelledby="plans-title" hidden>
+          <div class="page-intro"><p class="eyebrow">IN DEINEM TEMPO</p><h1 id="plans-title">Trainings- & Essenspläne</h1><p>Lade eigene Pläne hoch oder erstelle einen Wochenvorschlag, der deine bisherigen Einträge berücksichtigt.</p></div>
+          <div class="module-grid">
+            <article class="panel module-card">
+              <div class="module-title"><span class="module-icon blue-icon" aria-hidden="true">↑</span><div><h2>Eigenen Plan hochladen</h2><p>PDF, Text- oder CSV-Datei (bis 1 MB).</p></div></div>
+              <form id="plan-upload-form" class="form-stack">
+                <label for="plan-file">Trainings- oder Essensplan</label>
+                <input id="plan-file" type="file" accept=".pdf,.txt,.csv,application/pdf,text/plain,text/csv" required>
+                <p class="progress-caption">Dateien werden im aktuellen Profil dieses Browsers gespeichert und nicht hochgeladen. PDF-Dateien kannst du herunterladen; Text- und CSV-Inhalte werden direkt angezeigt.</p>
+                <button type="submit" class="button button-primary">Plan lokal speichern</button>
+              </form>
+            </article>
+            <article class="panel module-card">
+              <div class="module-title"><span class="module-icon green-icon" aria-hidden="true">✧</span><div><h2>Wochenplan vorschlagen</h2><p>Nutzt deine gespeicherten Mahlzeiten, Aktivitäten und Ernährungsvorlieben.</p></div></div>
+              <p class="progress-caption">Erstellt eine unverbindliche Wochenidee aus deinen Einträgen und den Rezepten im Tracker. Es ist kein medizinischer oder ernährungstherapeutischer Rat.</p>
+              <button type="button" class="button button-primary plan-generate" id="generate-week-plan">Wochenplan erstellen</button>
+            </article>
+            <article class="panel module-card full-width">
+              <div class="module-title"><span class="module-icon lilac-icon" aria-hidden="true">▤</span><div><h2>Deine gespeicherten Pläne</h2><p>Uploads und Vorschläge erscheinen hier zusammen mit deinen Tracker-Einträgen.</p></div></div>
+              <div id="plan-entries" class="entry-list"></div>
+            </article>
+          </div>
         </section>
 
         <footer class="page-footer">
