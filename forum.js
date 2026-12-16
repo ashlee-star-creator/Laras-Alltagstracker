@@ -271,14 +271,17 @@
     if ($("#forum-password").value.length < 8) { notice("Bitte wähle ein Passwort mit mindestens acht Zeichen."); return; }
     try {
       notice("Konto wird erstellt …");
-      const auth = await request("/auth/v1/signup", {
+      const redirectUrl = new URL(window.location.href);
+      redirectUrl.search = "";
+      redirectUrl.hash = "";
+      const auth = await request(`/auth/v1/signup?redirect_to=${encodeURIComponent(redirectUrl.toString())}`, {
         method: "POST", token: null,
         data: { email: $("#forum-email").value.trim(), password: $("#forum-password").value, data: { display_name: name } },
       });
       if (auth.access_token) await openMember(auth);
       else {
         $("#forum-password").value = "";
-        notice("Bitte bestätige deine E-Mail-Adresse über die Nachricht von Supabase und melde dich anschließend an.");
+        notice("Bitte bestätige deine E-Mail-Adresse über die Nachricht von Supabase. Der Link sollte zu MindfulMe zurückführen; melde dich danach hier mit derselben E-Mail-Adresse und deinem Passwort an.");
       }
     } catch (error) {
       notice(`Konto konnte nicht erstellt werden: ${error.message}`);
