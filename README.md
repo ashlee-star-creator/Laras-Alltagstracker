@@ -4,7 +4,7 @@ Eine deutschsprachige, responsive Web-App zum Festhalten von Alltags- und Gesund
 
 ## Starten
 
-`index.html` in einem aktuellen Browser öffnen. Die Anwendung benötigt weder Installation noch Build-Schritt oder externe Dienste.
+`index.html` in einem aktuellen Browser öffnen. Der lokale Tracker benötigt weder Installation noch Build-Schritt oder externe Dienste. Das optionale Forum benötigt eine Internetverbindung und die Einrichtung des Supabase-Projekts.
 
 ## Funktionen
 
@@ -24,11 +24,12 @@ Eine deutschsprachige, responsive Web-App zum Festhalten von Alltags- und Gesund
 - Eigene Trainings- und Essenspläne als PDF-, TXT- oder CSV-Datei lokal speichern sowie Wochenvorschläge aus bisherigen Mahlzeiten, Aktivitäten und Ernährungsvorlieben erstellen
 - XP, Level, Abzeichen und freiwillige Tagesquests; ein wählbarer Begleiter wird durch Einträge gepflegt
 - PIN-abgefragter Autorenbereich für den Schulprojekt-Hinweis
+- Optionales Forum mit Konto, Kanälen, Kommentaren und bewusstem Teilen von Tracker-Einträgen, Rezepten und Plänen
 - Einzelne Einträge löschen und alle Daten als JSON exportieren
 
 ## Datenspeicherung und Datenschutz
 
-Das persönliche Profil und seine Einträge werden lokal im `localStorage` des verwendeten Browsers gespeichert und nicht an einen Server übertragen. Vorhandene Tracker-Einträge bleiben beim ersten Öffnen des persönlichen Profils erhalten. Es gibt ein persönliches Profil pro Browserprofil: Eine Änderung des Namens erstellt kein neues Profil und bietet keinen Passwortschutz. Wer Zugriff auf dasselbe Browserprofil hat, kann die Einträge ebenfalls sehen.
+Das persönliche Profil und seine Einträge werden lokal im `localStorage` des verwendeten Browsers gespeichert und nicht automatisch an einen Server übertragen. Vorhandene Tracker-Einträge bleiben beim ersten Öffnen des persönlichen Profils erhalten. Es gibt ein persönliches Profil pro Browserprofil: Eine Änderung des Namens erstellt kein neues Profil und bietet keinen Passwortschutz. Wer Zugriff auf dasselbe Browserprofil hat, kann die Einträge ebenfalls sehen.
 
 Die PIN-Abfrage im Autorenbereich ist nur eine einfache Anzeigesperre. Weil die App statisch und öffentlich im Browser ausgeführt wird, ist die PIN im Quellcode auffindbar und schützt nicht vor tatsächlichem Zugriff.
 
@@ -36,7 +37,11 @@ Der Gastbereich „Lara“ nutzt getrennten `sessionStorage` und verändert die 
 
 Für jeden vorhandenen Eintrag gibt es 10 XP, für jede pro Tag erfüllte Wasser-, Stimmungs- oder Bewegungsquest weitere 20 XP. Je 100 XP steigt das Level. Fortschritt und Abzeichen werden aus den vorhandenen Einträgen errechnet; gelöschte Einträge zählen nicht mehr. Der Pflegezustand des Begleiters beträgt am letzten Eintragstag 100 % und sinkt an jedem folgenden Tag ohne Eintrag um 20 Prozentpunkte; der Begleiter bleibt immer erhalten.
 
-Pläne werden im jeweiligen persönlichen oder Gastprofil gespeichert und mit exportiert. Datei-Uploads sind auf PDF, TXT und CSV bis 1 MB beschränkt; alle Dateien bleiben lokal. Automatisch erstellte Wochenvorschläge verwenden gespeicherte Mahlzeiten, Bewegungsaktivitäten und Ernährungsfilter. Sie sind unverbindliche Ideen und kein medizinischer oder ernährungstherapeutischer Rat.
+Pläne werden im jeweiligen persönlichen oder Gastprofil gespeichert und mit exportiert. Datei-Uploads sind auf PDF, TXT und CSV bis 1 MB beschränkt. Automatisch erstellte Wochenvorschläge verwenden gespeicherte Mahlzeiten, Bewegungsaktivitäten und Ernährungsfilter. Sie sind unverbindliche Ideen und kein medizinischer oder ernährungstherapeutischer Rat.
+
+Das Forum-Konto ist vom lokalen Tracker-Profil getrennt. Beiträge und ausdrücklich geteilte Inhalte, einschließlich vollständiger ausgewählter Dateien, werden bei Supabase gespeichert und sind für alle angemeldeten Forum-Mitglieder sichtbar. Gesundheitsdaten können besonders sensibel sein: Vor dem Teilen zeigt die App den Inhalt und verlangt eine ausdrückliche Bestätigung. Mitglieder können ihre eigenen Beiträge und Kommentare löschen; die Administration kann alle löschen. Heruntergeladene oder kopierte Inhalte lassen sich dadurch nicht zurückholen. Auch Beiträge aus dem Gastbereich bleiben im Forum erhalten, bis sie dort gelöscht werden. Die Forum-Anmeldung bleibt nur bis zum Neuladen oder Schließen der Seite bestehen.
+
+Für den Betrieb muss `forum-setup.sql` einmalig im SQL Editor des Supabase-Projekts ausgeführt und ein Admin-Konto durch einen Projektadministrator direkt in `forum_admins` eingetragen werden. Das Skript bricht ab, wenn Forum-Tabellen oder die Admin-Funktion bereits existieren; bestehende Objekte müssen dann zuerst geprüft werden. Die Tabellen und Richtlinien müssen vor der Freigabe mit mehreren echten Testkonten überprüft werden.
 
 Die Rezeptfilter sind eine Orientierungshilfe, keine Garantie für allergenfreie Speisen. Zutatenlisten und mögliche Spuren müssen immer selbst geprüft werden. Der Schrittzähler nutzt den Bewegungssensor des Geräts und zählt nur, solange die Seite geöffnet und aktiv ist; er pausiert im Hintergrund und kann je nach Gerät und Browser nicht verfügbar sein.
 

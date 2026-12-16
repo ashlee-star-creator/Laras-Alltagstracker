@@ -398,7 +398,12 @@
       tried.dataset.recipeAction = "tried";
       tried.dataset.recipeId = recipe.id;
       tried.textContent = feedback.tried ? "✓ Probiert" : "Zum Probieren merken";
-      actions.append(like, tried);
+      const share = document.createElement("button");
+      share.type = "button";
+      share.className = "button button-secondary";
+      share.dataset.shareRecipe = recipe.id;
+      share.textContent = "Im Forum teilen";
+      actions.append(like, tried, share);
       card.append(image, top, title, description, ingredients, instructionHeading, instructions, allergenInfo, ratingLabel, stars, actions);
       container.append(card);
     }
@@ -492,6 +497,12 @@
         instructions.append(item);
       }
       card.append(image, top, title, description, ingredients, instructionHeading, instructions);
+      const share = document.createElement("button");
+      share.type = "button";
+      share.className = "button button-secondary";
+      share.dataset.shareSnack = snack.id;
+      share.textContent = "Im Forum teilen";
+      card.append(share);
       container.append(card);
     }
   }
@@ -555,6 +566,14 @@
     const entryDate = entry.createdAt ? new Date(entry.createdAt) : new Date(`${entry.date}T00:00:00`);
     date.textContent = category === "appointments" ? formatDate(new Date(`${entry.date}T00:00:00`)) : formatDate(entryDate, { hour: "2-digit", minute: "2-digit" });
     row.append(icon, content, date);
+    const share = document.createElement("button");
+    share.type = "button";
+    share.className = "button button-secondary";
+    share.dataset.shareCategory = category;
+    share.dataset.shareId = entry.id;
+    share.textContent = "Teilen";
+    share.setAttribute("aria-label", `${categoryMeta[category].label} im Forum teilen`);
+    row.append(share);
     if (deletable) {
       const remove = document.createElement("button");
       remove.type = "button";
@@ -695,6 +714,14 @@
       remove.dataset.deleteId = goal.id;
       remove.textContent = "×";
       row.append(toggle, text, remove);
+      const share = document.createElement("button");
+      share.type = "button";
+      share.className = "button button-secondary";
+      share.dataset.shareCategory = "goals";
+      share.dataset.shareId = goal.id;
+      share.textContent = "Teilen";
+      share.setAttribute("aria-label", "Ziel im Forum teilen");
+      row.append(share);
       container.append(row);
     }
   }
@@ -1003,7 +1030,7 @@
       if (active) button.setAttribute("aria-current", "page");
       else button.removeAttribute("aria-current");
     });
-    const titles = { start: "Überblick", routine: "Meine Routine", tagebuch: "Tagebuch", planung: "Planung", ernaehrung: "Ernährung", bewegung: "Bewegung", fortschritt: "Mein Fortschritt", plaene: "Pläne", autoren: "Autoren" };
+    const titles = { start: "Überblick", routine: "Meine Routine", tagebuch: "Tagebuch", planung: "Planung", ernaehrung: "Ernährung", bewegung: "Bewegung", fortschritt: "Mein Fortschritt", plaene: "Pläne", autoren: "Autoren", forum: "Forum" };
     setText("#page-name", titles[name] || titles.start);
     if (name === "fortschritt") renderProgress();
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1343,6 +1370,26 @@
     }
 
     document.addEventListener("click", (event) => {
+      const share = event.target.closest("[data-share-category], [data-share-recipe], [data-share-snack]");
+      if (share) {
+        let payload;
+        if (share.dataset.shareCategory) {
+          const category = share.dataset.shareCategory;
+          const entry = state.logs[category]?.find((item) => item.id === share.dataset.shareId);
+          if (!entry) return;
+          const { id, createdAt, fileData, fileText, ...details } = entry;
+          payload = { title: categoryMeta[category].label, details, fileData: fileData || null };
+        } else {
+          const item = share.dataset.shareRecipe
+            ? recipes.find((recipe) => recipe.id === share.dataset.shareRecipe)
+            : snacks.find((snack) => snack.id === share.dataset.shareSnack);
+          if (!item) return;
+          payload = { title: item.name, details: { Zutaten: item.ingredients, Anleitung: item.instructions }, fileData: null };
+        }
+        setView("forum");
+        window.dispatchEvent(new CustomEvent("mindfulme-share", { detail: payload }));
+        return;
+      }
       const recipeAction = event.target.closest("[data-recipe-action]");
       if (recipeAction) {
         const { recipeId, recipeAction: action } = recipeAction.dataset;
