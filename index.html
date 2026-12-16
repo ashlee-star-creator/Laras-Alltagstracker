@@ -1,15 +1,14 @@
 <!doctype html>
-<html lang="de">
+<html lang="de" data-theme="dark">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#f6f7f3">
+    <meta name="theme-color" content="#19271f">
     <meta name="description" content="Dein persönlicher Alltagstracker für Wohlbefinden, Routinen und Gesundheit.">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <title>MindfulMe</title>
-    <link rel="stylesheet" href="styles.css?v=botanical-1">
-    <script src="theme.js?v=botanical-1"></script>
-    <script src="app.js?v=public-forum-1" defer></script>
+    <link rel="stylesheet" href="styles.css?v=botanical-2">
+    <script src="app.js?v=line-icons-1" defer></script>
     <script src="forum.js?v=forum-session-1" defer></script>
   </head>
   <body>
@@ -28,7 +27,6 @@
         <button type="button" class="button button-secondary" id="guest-start">Als Gast Lara starten</button>
         <p class="profile-help">Zum Vorführen: Gastdaten sind getrennt und werden beim Verlassen des Gastbereichs oder Schließen dieser Registerkarte gelöscht.</p>
         <p id="profile-error" class="profile-error" role="alert" hidden></p>
-        <button type="button" class="theme-toggle profile-theme" data-theme-toggle aria-pressed="false">☾ Darkmode</button>
       </div>
     </main>
     <div class="app-shell" id="app-shell" hidden>
@@ -62,7 +60,7 @@
       <main class="main-content">
         <header class="topbar">
           <div class="breadcrumb"><span>Mein Bereich</span><span aria-hidden="true">/</span><strong id="page-name">Überblick</strong></div>
-          <div class="topbar-actions"><div class="topbar-date"><span class="online-dot"></span><span id="today-label"></span></div><button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false">☾ Darkmode</button><button type="button" class="button button-secondary" id="switch-profile">Profil wechseln</button></div>
+          <div class="topbar-actions"><div class="topbar-date"><span class="online-dot"></span><span id="today-label"></span></div><button type="button" class="button button-secondary" id="switch-profile">Profil wechseln</button></div>
         </header>
 
         <div id="storage-notice" class="storage-notice" role="status" hidden></div>

@@ -28,7 +28,7 @@ Eine deutschsprachige, responsive Web-App zum Festhalten von Alltags- und Gesund
 - Freundschaftsanfragen per Code, Blockieren und private Nachrichten mit optional geteilten Einträgen und Plänen
 - Öffentliches Mitgliederprofil mit Bild, Bio und Freundesliste, Gruppenchats sowie Foto- und Videonachrichten
 - Einzelne Einträge löschen und alle Daten als JSON exportieren
-- Hell- und Darkmode; die Designauswahl wird im jeweiligen Browser gespeichert
+- Dunkles Design mit einheitlichen Symbolen
 
 ## Datenspeicherung und Datenschutz
 

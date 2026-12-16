@@ -431,9 +431,15 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 #forum-channels .button { background: #e5efd9; border-color: transparent; color: #35533b; }
 #forum-channels .button.active, .forum-actions .active { background: #355d3d; border-color: #355d3d; color: #fff; }
 .forum-post { padding: 20px 24px; }
-.theme-toggle { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; border: 1px solid var(--line); border-radius: 22px; background: var(--paper); padding: 0 14px; color: var(--ink); font-size: 12px; font-weight: 600; white-space: nowrap; }
-.theme-toggle:hover { background: var(--green-pale); }
-.profile-theme { margin-top: 20px; }
+.line-icon { display: block; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.summary-icon .line-icon, .entry-symbol .line-icon { width: 17px; height: 17px; }
+.nav-link .line-icon { width: 19px; height: 19px; }
+.round-action .line-icon { width: 15px; height: 15px; }
+.rating-star .line-icon { width: 19px; height: 19px; }
+.rating-star.selected .line-icon { fill: currentColor; }
+.hero-link .line-icon, .subtle-link .line-icon, .add-goal-link .line-icon, .text-button .line-icon,
+.wave .line-icon, #forum-title .line-icon, .page-footer .line-icon { display: inline-block; width: 15px; height: 15px; vertical-align: middle; }
+#forum-title .line-icon { width: .9em; height: .9em; }
 :focus-visible { outline: 3px solid #82ae73; outline-offset: 3px; }
 
 [data-theme="dark"] {
@@ -464,6 +470,20 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
 [data-theme="dark"] #forum-channels .button { background: #354d37; color: #e0efd4; }
 [data-theme="dark"] #forum-channels .button.active, [data-theme="dark"] .forum-actions .active { background: #a9cc98; border-color: #a9cc98; color: #1d3823; }
 [data-theme="dark"] .nutrition-choice, [data-theme="dark"] .chip-options label span, [data-theme="dark"] .recipe-actions .button, [data-theme="dark"] .round-action, [data-theme="dark"] .goal-check { background: var(--paper); color: var(--ink); border-color: var(--line); }
+[data-theme="dark"] .blue-icon, [data-theme="dark"] .water-summary .summary-icon { background: #29444a; color: #b6e3ec; }
+[data-theme="dark"] .lilac-icon, [data-theme="dark"] .sleep-summary .summary-icon { background: #413b50; color: #e1cff1; }
+[data-theme="dark"] .rose-icon, [data-theme="dark"] .mood-summary .summary-icon { background: #503b3c; color: #f0c3be; }
+[data-theme="dark"] .amber-icon, [data-theme="dark"] .recipe-icon { background: #504632; color: #f4d8a1; }
+[data-theme="dark"] .green-icon, [data-theme="dark"] .steps-summary .summary-icon,
+[data-theme="dark"] .nutrition-choice > span, [data-theme="dark"] .entry-symbol,
+[data-theme="dark"] .range-row output { background: #304b37; color: #c3e6ba; }
+[data-theme="dark"] .rating-star { color: #93aa94; }
+[data-theme="dark"] .rating-star.selected, [data-theme="dark"] .rating-star:hover, [data-theme="dark"] .rating-star:focus-visible { color: #f1ce7b; }
+[data-theme="dark"] .mini-bars i { background: #443f50; }
+[data-theme="dark"] .mini-bars i:nth-child(-n+5) { background: #ad97c5; }
+[data-theme="dark"] .mood-dots i { background: #554144; }
+[data-theme="dark"] .mood-dots i:nth-child(-n+3) { background: #d7a8a2; }
+[data-theme="dark"] .goal-check.done { border-color: #b6dca8; background: #b6dca8; box-shadow: inset 0 0 0 4px var(--paper); }
 [data-theme="dark"] .nutrition-choice:hover, [data-theme="dark"] .nutrition-choice.active, [data-theme="dark"] .chip-options input:checked + span, [data-theme="dark"] .recipe-actions .button.chosen { background: var(--green-pale); color: var(--ink); border-color: #759371; }
 [data-theme="dark"] .nutrition-choice strong, [data-theme="dark"] .entry-title, [data-theme="dark"] .saved-recipe-name, [data-theme="dark"] .progress-stats strong, [data-theme="dark"] .authors-card h2 { color: var(--ink); }
 [data-theme="dark"] .nutrition-choice small, [data-theme="dark"] .entry-detail, [data-theme="dark"] .recipe-description, [data-theme="dark"] .recipe-instructions, [data-theme="dark"] .recipe-ingredients, [data-theme="dark"] .recipe-instruction-heading, [data-theme="dark"] .goal-item, [data-theme="dark"] .form-stack label, [data-theme="dark"] .preference-group legend, [data-theme="dark"] .preference-field label { color: var(--body); }
@@ -482,7 +502,6 @@ input::placeholder, textarea::placeholder { color: var(--muted); }
   .main-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
   .nav-link { font-size: 10px; }
   .topbar-actions { flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
-  .theme-toggle { min-height: 32px; padding: 0 9px; font-size: 10px; }
   .forum-hero { min-height: 170px; padding: 22px; }
   .forum-hero-copy { max-width: 78%; }
   .forum-hero-art { width: 28%; opacity: .4; }

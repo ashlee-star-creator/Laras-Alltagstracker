@@ -31,6 +31,62 @@
   let weekOffset = 0;
 
   const $ = (selector, root = document) => root.querySelector(selector);
+  const iconPaths = {
+    home: "M3 11 12 3l9 8M5 10v10h14V10M10 20v-6h4v6",
+    clock: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM12 7v5l3 2",
+    heart: "M20.5 8.5c0 3.5-3.5 6.3-8.5 10.5C7 14.8 3.5 12 3.5 8.5a4.5 4.5 0 0 1 8-2.8 4.5 4.5 0 0 1 9 2.8Z",
+    clipboard: "M9 4H5v17h14V4h-4M9 3h6v3H9zM8 11h8M8 15h8",
+    apple: "M12 8c-2-2-7-2-8 2-1 4 1 9 4 10 2 1 3-1 4-1s2 2 4 1c3-1 5-6 4-10-1-4-6-4-8-2Zm0 0c0-3 2-5 5-5 0 3-2 5-5 5Z",
+    activity: "M4 10v4m3-6v8m10-8v8m3-6v4M7 12h10M2 10v4m20-4v4",
+    steps: "M7 3c1.7 0 3 2.2 3 4s-.7 3-2.2 3S5 8.8 5 7s.7-4 2-4Zm10 5c1.7 0 3 2.2 3 4s-.7 3-2.2 3-2.8-1.2-2.8-3 .7-4 2-4ZM6 12c-1 1-1 3 0 4h3c1-1 1-3 0-4Zm10 5c-1 1-1 3 0 4h3c1-1 1-3 0-4Z",
+    chart: "M4 20V12h4v8M10 20V5h4v15M16 20V9h4v11",
+    forum: "M4 5h16v11H9l-5 4V5ZM8 10h.01M12 10h.01M16 10h.01",
+    pencil: "m4 20 4-.8L20 7l-3-3L5 16l-1 4ZM14.5 6.5l3 3",
+    water: "M12 3S5.5 10.5 5.5 14.5a6.5 6.5 0 0 0 13 0C18.5 10.5 12 3 12 3Z",
+    moon: "M19 15A8 8 0 0 1 9 5a8.5 8.5 0 1 0 10 10Z",
+    symptoms: "M12 3v18M3 12h18M5.5 5.5l13 13m0-13-13 13",
+    medicine: "M9 4h6v5h5v6h-5v5H9v-5H4V9h5z",
+    goal: "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18Zm0 4a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm0 3v4m-2-2h4",
+    sun: "M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10ZM12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M19 5l-1.5 1.5m-11 11L5 19",
+    snack: "M5 10a7 7 0 0 0 14 0ZM4 10h16M8 6c1-1 1-2 1-3m3 3c1-1 1-2 1-3m3 3c1-1 1-2 1-3",
+    check: "m4 12 5 5L20 6",
+    star: "m12 3 2.8 5.7L21 9.6l-4.5 4.4 1.1 6.2-5.6-2.9-5.6 2.9 1.1-6.2L3 9.6l6.2-.9L12 3Z",
+    plus: "M12 5v14M5 12h14",
+    arrow: "M5 12h14m-5-5 5 5-5 5",
+    scale: "M4 8h16l-2 12H6L4 8Zm8-4v4m-3 4 3 3 3-3",
+    upload: "M12 16V4m-4 4 4-4 4 4M4 16v4h16v-4",
+    download: "M12 4v12m-4-4 4 4 4-4M4 17v3h16v-3",
+    lock: "M6 10h12v10H6zM8 10V7a4 4 0 0 1 8 0v3m-4 4v2",
+  };
+  function setIcon(element, name) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    svg.setAttribute("viewBox", "0 0 24 24");
+    svg.setAttribute("aria-hidden", "true");
+    svg.setAttribute("focusable", "false");
+    svg.classList.add("line-icon");
+    path.setAttribute("d", iconPaths[name]);
+    svg.append(path);
+    element.replaceChildren(svg);
+  }
+  function setupIcons() {
+    const navIcons = { start: "home", routine: "clock", tagebuch: "heart", planung: "clipboard", ernaehrung: "apple", bewegung: "activity", plaene: "clipboard", fortschritt: "chart", forum: "forum", autoren: "pencil" };
+    document.querySelectorAll(".nav-link[data-view]").forEach((button) => setIcon(button.querySelector("span"), navIcons[button.dataset.view]));
+    const glyphs = { "◉": "water", "☾": "moon", "♡": "heart", "✧": "goal", "✳": "symptoms", "◷": "clock", "＋": "medicine", "▤": "clipboard", "↗": "activity", "↟": "steps", "✓": "check", "✿": "apple", "☀": "sun", "◇": "snack", "↑": "upload" };
+    document.querySelectorAll(".module-icon, .summary-icon, .nutrition-choice > span").forEach((element) => {
+      const heading = element.closest(".module-card")?.querySelector("h2")?.textContent;
+      const name = heading === "BMI-Rechner" ? "scale" : glyphs[element.textContent.trim()];
+      if (name) setIcon(element, name);
+    });
+    document.querySelectorAll(".round-action").forEach((button) => setIcon(button, button.textContent.trim() === "＋" ? "plus" : "arrow"));
+    document.querySelectorAll(".hero-link span, .subtle-link span").forEach((element) => setIcon(element, "arrow"));
+    document.querySelectorAll(".welcome-row .button span, .add-goal-link span").forEach((element) => setIcon(element, "plus"));
+    setIcon($(".privacy-note > span"), "lock");
+    setIcon($("#export-data span"), "download");
+    setIcon($(".wave"), "sun");
+    setIcon($("#forum-title span"), "heart");
+    setIcon($(".page-footer span:first-child span"), "heart");
+  }
   const todayISO = () => {
     const now = new Date();
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
@@ -130,17 +186,17 @@
   }
 
   const categoryMeta = {
-    water: { label: "Wasser", icon: "◉" },
-    sleep: { label: "Schlaf", icon: "☾" },
-    mood: { label: "Stimmung", icon: "♡" },
-    symptoms: { label: "Symptom", icon: "✳" },
-    habits: { label: "Alltagsgewohnheiten", icon: "◷" },
-    medications: { label: "Medikament", icon: "＋" },
-    appointments: { label: "Arzttermin", icon: "▤" },
-    goals: { label: "Gesundheitsziel", icon: "✧" },
-    meals: { label: "Mahlzeit", icon: "✿" },
-    exercise: { label: "Bewegung", icon: "↗" },
-    plans: { label: "Plan", icon: "▧" },
+    water: { label: "Wasser", icon: "water" },
+    sleep: { label: "Schlaf", icon: "moon" },
+    mood: { label: "Stimmung", icon: "heart" },
+    symptoms: { label: "Symptom", icon: "symptoms" },
+    habits: { label: "Alltagsgewohnheiten", icon: "clock" },
+    medications: { label: "Medikament", icon: "medicine" },
+    appointments: { label: "Arzttermin", icon: "clipboard" },
+    goals: { label: "Gesundheitsziel", icon: "goal" },
+    meals: { label: "Mahlzeit", icon: "apple" },
+    exercise: { label: "Bewegung", icon: "activity" },
+    plans: { label: "Plan", icon: "clipboard" },
   };
 
   const recipes = [
@@ -335,7 +391,7 @@
       const icon = document.createElement("span");
       icon.className = "recipe-icon";
       icon.setAttribute("aria-hidden", "true");
-      icon.textContent = "✿";
+      setIcon(icon, "apple");
       const time = document.createElement("span");
       time.className = "recipe-time";
       time.textContent = recipe.time;
@@ -379,7 +435,7 @@
         star.dataset.recipeAction = "rate";
         star.dataset.recipeId = recipe.id;
         star.dataset.rating = String(rating);
-        star.textContent = "★";
+        setIcon(star, "star");
         stars.append(star);
       }
       const actions = document.createElement("div");
@@ -473,7 +529,7 @@
       const icon = document.createElement("span");
       icon.className = "recipe-icon";
       icon.setAttribute("aria-hidden", "true");
-      icon.textContent = "✿";
+      setIcon(icon, "apple");
       const time = document.createElement("span");
       time.className = "recipe-time";
       time.textContent = snack.time;
@@ -547,7 +603,7 @@
     const icon = document.createElement("span");
     icon.className = "entry-symbol";
     icon.setAttribute("aria-hidden", "true");
-    icon.textContent = categoryMeta[category].icon;
+    setIcon(icon, categoryMeta[category].icon);
     const content = document.createElement("div");
     content.className = "entry-content";
     const title = document.createElement("p");
@@ -1117,6 +1173,7 @@
   }
 
   function setup() {
+    setupIcons();
     renderDate();
     scheduleDailyRefresh();
     renderSnacks();
