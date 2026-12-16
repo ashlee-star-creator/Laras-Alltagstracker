@@ -7,7 +7,8 @@
     <meta name="description" content="Dein persönlicher Alltagstracker für Wohlbefinden, Routinen und Gesundheit.">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <title>MindfulMe</title>
-    <link rel="stylesheet" href="styles.css?v=profiles-groups-media-1">
+    <link rel="stylesheet" href="styles.css?v=botanical-1">
+    <script src="theme.js?v=botanical-1"></script>
     <script src="app.js?v=public-forum-1" defer></script>
     <script src="forum.js?v=forum-session-1" defer></script>
   </head>
@@ -27,12 +28,13 @@
         <button type="button" class="button button-secondary" id="guest-start">Als Gast Lara starten</button>
         <p class="profile-help">Zum Vorführen: Gastdaten sind getrennt und werden beim Verlassen des Gastbereichs oder Schließen dieser Registerkarte gelöscht.</p>
         <p id="profile-error" class="profile-error" role="alert" hidden></p>
+        <button type="button" class="theme-toggle profile-theme" data-theme-toggle aria-pressed="false">☾ Darkmode</button>
       </div>
     </main>
     <div class="app-shell" id="app-shell" hidden>
       <aside class="sidebar" aria-label="Hauptnavigation">
         <a class="brand" href="#start" aria-label="MindfulMe – Startseite">
-          <span class="brand-mark" aria-hidden="true">m</span>
+          <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 42 7 26C-3 15 10 2 20 12l4 4 4-4C38 2 51 15 41 26Z"/><path d="M9 25h9l3-7 5 13 3-6h10"/></svg></span>
           <span><strong>MindfulMe</strong><small>ALLTAGSTRACKER</small></span>
         </a>
 
@@ -60,7 +62,7 @@
       <main class="main-content">
         <header class="topbar">
           <div class="breadcrumb"><span>Mein Bereich</span><span aria-hidden="true">/</span><strong id="page-name">Überblick</strong></div>
-          <div class="topbar-actions"><div class="topbar-date"><span class="online-dot"></span><span id="today-label"></span></div><button type="button" class="button button-secondary" id="switch-profile">Profil wechseln</button></div>
+          <div class="topbar-actions"><div class="topbar-date"><span class="online-dot"></span><span id="today-label"></span></div><button type="button" class="theme-toggle" data-theme-toggle aria-pressed="false">☾ Darkmode</button><button type="button" class="button button-secondary" id="switch-profile">Profil wechseln</button></div>
         </header>
 
         <div id="storage-notice" class="storage-notice" role="status" hidden></div>
@@ -427,7 +429,10 @@
         </section>
 
         <section class="view" id="view-forum" aria-labelledby="forum-title" hidden>
-          <div class="page-intro"><p class="eyebrow">MITEINANDER</p><h1 id="forum-title">Forum</h1><p>Forum-Beiträge und ihre Anhänge sind öffentlich lesbar. Zum Schreiben benötigst du ein Forum-Konto.</p></div>
+          <div class="forum-hero page-intro">
+            <div class="forum-hero-copy"><p class="eyebrow">MITEINANDER</p><h1 id="forum-title">Willkommen im Forum! <span aria-hidden="true">♡</span></h1><p>Tausche dich aus, stelle Fragen und lass dich inspirieren.</p><p class="forum-visibility">Forum-Beiträge und ihre Anhänge sind öffentlich lesbar. Zum Schreiben benötigst du ein Forum-Konto.</p></div>
+            <svg class="forum-hero-art" viewBox="0 0 350 145" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M36 94c-22-12-14-55 12-55 7 0 11 4 16 4s9-4 16-4c26 0 34 43 12 55-10 8-20 1-28 1s-18 7-28-1Z"/><path d="M64 42c0-15 9-24 19-25-1 13-9 19-19 19M64 39c-7-12-16-16-23-15 3 12 10 16 23 16"/><path d="m125 89 18-21m46-2 17-20m-73 54-12-10 11-13 12 10m35-49 12 10-11 13-12-10m-21 7 21-24m-15 29 21-24"/><path d="m238 32 30 5-9 67c-1 6-5 8-10 7l-21-3c-5-1-8-4-7-9l10-65c0-3 3-3 7-2Zm7-15 20 3-2 15-20-3z"/><path d="M291 70c-16-18 7-38 21-21 14-17 37 3 21 21l-21 21zM292 67h12l4-9 6 18 5-9h13"/></svg>
+          </div>
           <p id="forum-status" class="storage-notice" role="status" hidden></p>
           <article id="forum-auth" class="panel module-card narrow-panel">
             <h2>Forum-Konto</h2>

@@ -367,3 +367,129 @@ input[type="date"], input[type="time"] { color: #65736a; }
   .two-fields { gap: 8px; }
   .goal-form { align-items: stretch; flex-direction: column; }
 }
+
+/* Botanical palette and consistent controls across the tracker. */
+:root {
+  --ink: #263d2b;
+  --body: #536a56;
+  --muted: #748774;
+  --line: #dce5d2;
+  --paper: #fffef9;
+  --canvas: #f5f7ef;
+  --green: #527a50;
+  --green-dark: #345b3c;
+  --green-pale: #e5efd9;
+  --shadow: 0 8px 26px rgb(46 77 48 / 5%);
+}
+body { background: var(--canvas); color: var(--ink); font-size: 15px; }
+.sidebar { background: #355a3b; border-color: #355a3b; color: #eef6e6; }
+.brand { color: #edf6e4; margin-bottom: 42px; }
+.brand-mark { width: 42px; height: 42px; background: transparent; color: #c2dfa6; }
+.brand-mark svg { width: 42px; height: 42px; }
+.brand strong { font-family: inherit; letter-spacing: -.5px; font-size: 21px; }
+.brand small { color: #c8dfb9; }
+.nav-caption { color: #b6d2a8; }
+.nav-link { color: #ecf4e5; border-radius: 24px; font-size: 13px; }
+.nav-link > span { color: #d7ebc7; }
+.nav-link:hover { background: #466d4a; color: #fff; }
+.nav-link.active { background: #c5dda9; color: #25452c; }
+.nav-link.active > span { color: #345d3c; }
+.privacy-note { background: #416a46; color: #ecf4e4; border: 1px solid #6f986b; }
+.privacy-note > span, .privacy-note strong { color: #e1efda; }
+.sidebar .text-button { color: #e0edda; }
+.sidebar .text-button:hover { color: #fff; }
+.sidebar .danger-text { color: #f0d7c8; }
+.main-content { max-width: none; }
+.topbar { border-color: var(--line); }
+.breadcrumb, .topbar-date { color: var(--body); }
+.breadcrumb strong { color: var(--ink); }
+.view { max-width: 1300px; }
+h1, .hero-card h2, .section-heading h2, .panel-heading h2, .module-title h2 { color: var(--ink); }
+.eyebrow { color: var(--green); }
+.summary-card, .panel, .recipe-card { background: var(--paper); border-color: var(--line); border-radius: 16px; }
+.summary-number, .module-title h2, .recipe-card h3, .water-meter > span, .step-total strong { color: var(--ink); }
+.welcome-copy, .page-intro > p:last-child { color: var(--body); }
+.button { border-radius: 22px; min-height: 40px; font-size: 12px; }
+.button-primary { background: #426d47; color: #fff; }
+.button-primary:hover { background: #345a3b; }
+.button-secondary { background: var(--paper); color: var(--ink); border-color: var(--line); }
+.button-secondary:hover { background: var(--green-pale); }
+.hero-card { background: linear-gradient(110deg, #e0efd3, #eff4de 55%, #c4dfa9); border: 1px solid #d5e5c7; border-radius: 18px; }
+.quote-card { background: #e6efd9; border-color: #d4e5c5; border-radius: 16px; }
+.quote-card blockquote { color: #426148; }
+.quote-card .eyebrow, .quote-author { color: #607d5b; }
+input, select, textarea { background: var(--paper); border-color: #d6e2d0; color: var(--ink); border-radius: 9px; font-size: 13px; }
+input::placeholder, textarea::placeholder { color: var(--muted); }
+.form-stack label, .inline-setting > label, .two-fields label, .four-fields label { color: var(--body); font-size: 12px; }
+.forum-hero { position: relative; overflow: hidden; min-height: 194px; display: flex; align-items: center; padding: 27px 32px; border: 1px solid #d2e3c2; border-radius: 20px; background: radial-gradient(ellipse at 9% 85%, #c4dfae 0, transparent 37%), radial-gradient(ellipse at 92% 20%, #cae4b7 0, transparent 40%), #edf4df; }
+.forum-hero-copy { position: relative; z-index: 1; max-width: 64%; }
+.forum-hero h1 { margin: 8px 0; color: #284b30; font-family: "Segoe Print", "Comic Sans MS", cursive; font-size: clamp(25px, 3vw, 39px); font-weight: 600; letter-spacing: -.8px; line-height: 1.2; }
+.forum-hero p { color: #34563a; }
+.forum-hero .forum-visibility { max-width: 580px; margin: 12px 0 0; font-size: 11px; line-height: 1.45; }
+.forum-hero-art { position: absolute; right: 3%; bottom: 13px; width: min(34%, 350px); color: #416f46; opacity: .8; }
+#forum-channels .button, #forum-member > .forum-actions .button { border-radius: 24px; }
+#forum-channels .button { background: #e5efd9; border-color: transparent; color: #35533b; }
+#forum-channels .button.active, .forum-actions .active { background: #355d3d; border-color: #355d3d; color: #fff; }
+.forum-post { padding: 20px 24px; }
+.theme-toggle { display: inline-flex; align-items: center; justify-content: center; min-height: 36px; border: 1px solid var(--line); border-radius: 22px; background: var(--paper); padding: 0 14px; color: var(--ink); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.theme-toggle:hover { background: var(--green-pale); }
+.profile-theme { margin-top: 20px; }
+:focus-visible { outline: 3px solid #82ae73; outline-offset: 3px; }
+
+[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #e4efdf;
+  --body: #becfbb;
+  --muted: #a0b29e;
+  --line: #3a5140;
+  --paper: #24352b;
+  --canvas: #19271f;
+  --green: #abd39b;
+  --green-dark: #c3e2b4;
+  --green-pale: #344c37;
+  --shadow: 0 8px 26px rgb(0 0 0 / 15%);
+}
+[data-theme="dark"] .sidebar { background: #15291d; border-color: #304b33; }
+[data-theme="dark"] .nav-link:hover { background: #36523a; }
+[data-theme="dark"] .nav-link.active { background: #9dc18d; color: #162d1d; }
+[data-theme="dark"] .nav-link.active > span { color: #254b2d; }
+[data-theme="dark"] .privacy-note { background: #27432e; border-color: #416547; }
+[data-theme="dark"] .hero-card { background: linear-gradient(110deg, #324d34, #263d2d 55%, #405f3b); border-color: var(--line); }
+[data-theme="dark"] .hero-card h2, [data-theme="dark"] .hero-card p, [data-theme="dark"] .hero-kicker, [data-theme="dark"] .hero-link { color: var(--ink); }
+[data-theme="dark"] .quote-card { background: #304835; border-color: var(--line); }
+[data-theme="dark"] .quote-card blockquote, [data-theme="dark"] .quote-card .eyebrow, [data-theme="dark"] .quote-author { color: var(--ink); }
+[data-theme="dark"] .quote-mark, [data-theme="dark"] .quote-flower { color: #4a654c; }
+[data-theme="dark"] .forum-hero { background: radial-gradient(ellipse at 10% 85%, #45663d, transparent 40%), radial-gradient(ellipse at 90% 20%, #43663c, transparent 40%), #273e2d; border-color: #4b684a; }
+[data-theme="dark"] .forum-hero h1, [data-theme="dark"] .forum-hero p, [data-theme="dark"] .forum-hero-art { color: #e0efd4; }
+[data-theme="dark"] #forum-channels .button { background: #354d37; color: #e0efd4; }
+[data-theme="dark"] #forum-channels .button.active, [data-theme="dark"] .forum-actions .active { background: #a9cc98; border-color: #a9cc98; color: #1d3823; }
+[data-theme="dark"] .nutrition-choice, [data-theme="dark"] .chip-options label span, [data-theme="dark"] .recipe-actions .button, [data-theme="dark"] .round-action, [data-theme="dark"] .goal-check { background: var(--paper); color: var(--ink); border-color: var(--line); }
+[data-theme="dark"] .nutrition-choice:hover, [data-theme="dark"] .nutrition-choice.active, [data-theme="dark"] .chip-options input:checked + span, [data-theme="dark"] .recipe-actions .button.chosen { background: var(--green-pale); color: var(--ink); border-color: #759371; }
+[data-theme="dark"] .nutrition-choice strong, [data-theme="dark"] .entry-title, [data-theme="dark"] .saved-recipe-name, [data-theme="dark"] .progress-stats strong, [data-theme="dark"] .authors-card h2 { color: var(--ink); }
+[data-theme="dark"] .nutrition-choice small, [data-theme="dark"] .entry-detail, [data-theme="dark"] .recipe-description, [data-theme="dark"] .recipe-instructions, [data-theme="dark"] .recipe-ingredients, [data-theme="dark"] .recipe-instruction-heading, [data-theme="dark"] .goal-item, [data-theme="dark"] .form-stack label, [data-theme="dark"] .preference-group legend, [data-theme="dark"] .preference-field label { color: var(--body); }
+[data-theme="dark"] .muted, [data-theme="dark"] .empty-state, [data-theme="dark"] .summary-caption, [data-theme="dark"] .module-title p, [data-theme="dark"] .progress-caption, [data-theme="dark"] .inline-setting > div > span, [data-theme="dark"] .input-with-action > span, [data-theme="dark"] .input-with-unit > span, [data-theme="dark"] .water-meter > small, [data-theme="dark"] .step-goal-copy, [data-theme="dark"] .step-disclaimer { color: var(--muted); }
+[data-theme="dark"] .inline-setting .text-button, [data-theme="dark"] .subtle-link, [data-theme="dark"] .add-goal-link { color: #b6dca8; }
+[data-theme="dark"] .safety-note { color: #ead4a6; }
+[data-theme="dark"] .progress-stats > div, [data-theme="dark"] .badge, [data-theme="dark"] .quest, [data-theme="dark"] .plan-content, [data-theme="dark"] .sensor-status { background: #304638; color: var(--ink); }
+[data-theme="dark"] .badge.earned, [data-theme="dark"] .quest.done { background: #486649; color: #f1f8ed; }
+[data-theme="dark"] .storage-notice { background: #4e402a; border-color: #806b48; color: #ffebc4; }
+[data-theme="dark"] .progress-track { background: #42584a; }
+[data-theme="dark"] .entry-row, [data-theme="dark"] .goal-item, [data-theme="dark"] .compact-list, [data-theme="dark"] .saved-recipe-row, [data-theme="dark"] .preference-group, [data-theme="dark"] .page-footer { border-color: var(--line); }
+[data-theme="dark"] input[type="date"], [data-theme="dark"] input[type="time"] { color: var(--ink); }
+@media (max-width: 760px) {
+  .sidebar { border-bottom-color: #476a49; }
+  .brand { margin-bottom: 0; }
+  .main-nav { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .nav-link { font-size: 10px; }
+  .topbar-actions { flex-wrap: wrap; justify-content: flex-end; gap: 5px; }
+  .theme-toggle { min-height: 32px; padding: 0 9px; font-size: 10px; }
+  .forum-hero { min-height: 170px; padding: 22px; }
+  .forum-hero-copy { max-width: 78%; }
+  .forum-hero-art { width: 28%; opacity: .4; }
+}
+@media (max-width: 420px) {
+  .main-nav { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .topbar-date { display: none; }
+  .forum-hero-copy { max-width: 100%; }
+  .forum-hero-art { display: none; }
+}
