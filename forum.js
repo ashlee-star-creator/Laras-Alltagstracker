@@ -268,6 +268,7 @@
     if (!form.reportValidity()) return;
     const name = $("#forum-display-name").value.trim();
     if (!name) { notice("Bitte wähle einen Anzeigenamen für dein Forum-Konto."); return; }
+    if ($("#forum-password").value.length < 8) { notice("Bitte wähle ein Passwort mit mindestens acht Zeichen."); return; }
     try {
       notice("Konto wird erstellt …");
       const auth = await request("/auth/v1/signup", {
@@ -287,10 +288,11 @@
   $("#forum-logout").addEventListener("click", async () => {
     try {
       await api("/auth/v1/logout", { method: "POST" });
-      resetMember();
       notice("Du bist vom Forum abgemeldet.");
     } catch (error) {
-      notice(`Abmeldung nicht möglich: ${error.message}`);
+      notice(`Du bist auf dieser Seite abgemeldet. Die Abmeldung beim Server ist fehlgeschlagen: ${error.message}`);
+    } finally {
+      resetMember();
     }
   });
 
