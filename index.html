@@ -441,6 +441,11 @@
           </article>
           <div id="forum-member" hidden>
             <div class="forum-actions"><p id="forum-welcome" class="forum-copy"></p><button type="button" class="button button-secondary" id="forum-logout">Abmelden</button></div>
+            <div class="forum-actions" role="group" aria-label="Forum oder Privatnachrichten">
+              <button type="button" class="button button-secondary active" id="forum-open-channels">Kanäle</button>
+              <button type="button" class="button button-secondary" id="forum-open-private">Freunde & Privatnachrichten</button>
+            </div>
+            <div id="forum-channel-view">
             <div class="forum-actions" id="forum-channels" role="group" aria-label="Forum-Kanäle">
               <button type="button" class="button button-secondary" data-forum-channel="allgemein">Allgemein</button>
               <button type="button" class="button button-secondary" data-forum-channel="rezepte">Rezepte & Snacks</button>
@@ -460,6 +465,35 @@
             </form>
             <p id="forum-read-only" class="forum-copy" hidden>Im Admin-Kanal kann nur die Administration schreiben.</p>
             <div id="forum-posts" class="forum-posts"></div>
+            </div>
+            <div id="private-view" hidden>
+              <article class="panel module-card">
+                <h2>Freunde & Privatnachrichten</h2>
+                <p class="forum-copy">Teile deinen Freundschaftscode nur mit Personen, von denen du Anfragen erhalten möchtest. Private Nachrichten liegen bei Supabase und sind nicht Ende-zu-Ende verschlüsselt.</p>
+                <p class="forum-copy">Dein Freundschaftscode: <strong id="private-code">Wird geladen …</strong></p>
+                <form id="private-request-form" class="form-stack">
+                  <label for="private-code-input">Freundschaftscode</label>
+                  <input id="private-code-input" maxlength="36" required autocomplete="off">
+                  <button type="submit" class="button button-primary">Freundschaft anfragen</button>
+                </form>
+                <div class="forum-actions"><button type="button" class="button button-secondary" id="private-refresh">Aktualisieren</button></div>
+                <div id="private-contacts"></div>
+              </article>
+              <article id="private-conversation" class="panel module-card" hidden>
+                <h2 id="private-title"></h2>
+                <p class="forum-copy">Nur du und die befreundete Person können diese Nachrichten im Chat sehen. Heruntergeladene oder kopierte Inhalte lassen sich nicht zurückholen.</p>
+                <div id="private-messages" class="forum-posts"></div>
+                <form id="private-form" class="form-stack">
+                  <label for="private-body">Nachricht</label><textarea id="private-body" maxlength="4000" rows="3" required></textarea>
+                  <div id="private-share-preview" hidden>
+                    <strong>Ausgewählter Inhalt:</strong><pre id="private-share-text" class="plan-content"></pre>
+                    <button type="button" class="button button-secondary" id="private-share-clear">Auswahl entfernen</button>
+                    <label class="forum-consent"><input type="checkbox" id="private-share-consent"> Ich möchte diesen Inhalt einschließlich etwaiger Datei mit dieser Person teilen.</label>
+                  </div>
+                  <button type="submit" class="button button-primary">Privat senden</button>
+                </form>
+              </article>
+            </div>
           </div>
         </section>
 

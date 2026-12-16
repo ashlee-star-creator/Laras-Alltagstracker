@@ -235,6 +235,7 @@ input[type="date"], input[type="time"] { color: #65736a; }
 .forum-attachment { margin: 10px 0; }
 .forum-consent { display: flex; align-items: center; gap: 8px; margin-top: 10px; line-height: 1.5; }
 .forum-consent input { width: auto; min-height: auto; }
+#private-view { display: grid; gap: 12px; }
 .progress-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-top: 15px; }
 .progress-stats > div { display: grid; gap: 4px; border-radius: 8px; background: #f5f8f4; padding: 13px; }
 .progress-stats strong { color: #456453; font-family: Georgia, serif; font-size: 23px; font-weight: 500; }

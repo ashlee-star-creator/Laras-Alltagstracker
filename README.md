@@ -25,6 +25,7 @@ Eine deutschsprachige, responsive Web-App zum Festhalten von Alltags- und Gesund
 - XP, Level, Abzeichen und freiwillige Tagesquests; ein wählbarer Begleiter wird durch Einträge gepflegt
 - PIN-abgefragter Autorenbereich für den Schulprojekt-Hinweis
 - Optionales Forum mit Konto, Kanälen, Kommentaren und bewusstem Teilen von Tracker-Einträgen, Rezepten und Plänen
+- Freundschaftsanfragen per Code, Blockieren und private Nachrichten mit optional geteilten Einträgen und Plänen
 - Einzelne Einträge löschen und alle Daten als JSON exportieren
 
 ## Datenspeicherung und Datenschutz
@@ -40,6 +41,8 @@ Für jeden vorhandenen Eintrag gibt es 10 XP, für jede pro Tag erfüllte Wasser
 Pläne werden im jeweiligen persönlichen oder Gastprofil gespeichert und mit exportiert. Datei-Uploads sind auf PDF, TXT und CSV bis 1 MB beschränkt. Automatisch erstellte Wochenvorschläge verwenden gespeicherte Mahlzeiten, Bewegungsaktivitäten und Ernährungsfilter. Sie sind unverbindliche Ideen und kein medizinischer oder ernährungstherapeutischer Rat.
 
 Das Forum-Konto ist vom lokalen Tracker-Profil getrennt. Beiträge und ausdrücklich geteilte Inhalte, einschließlich vollständiger ausgewählter Dateien, werden bei Supabase gespeichert und sind für alle angemeldeten Forum-Mitglieder sichtbar. Gesundheitsdaten können besonders sensibel sein: Vor dem Teilen zeigt die App den Inhalt und verlangt eine ausdrückliche Bestätigung. Mitglieder können ihre eigenen Beiträge und Kommentare löschen; die Administration kann alle löschen. Heruntergeladene oder kopierte Inhalte lassen sich dadurch nicht zurückholen. Auch Beiträge aus dem Gastbereich bleiben im Forum erhalten, bis sie dort gelöscht werden. Die Forum-Anmeldung bleibt nur bis zum Neuladen oder Schließen der Seite bestehen.
+
+Private Chats sind nur für die beiden aktuell befreundeten Personen freigegeben und bei Supabase gespeichert; sie sind nicht Ende-zu-Ende verschlüsselt. Nach Entfernen oder Blockieren ist der Chat für beide nicht mehr zugänglich; bei einer später erneut angenommenen Freundschaft wird der alte Verlauf wieder sichtbar. Blockierungen müssen zuerst aufgehoben werden. Kopierte oder heruntergeladene Inhalte bleiben außerhalb der App erhalten. Zum Freischalten muss zusätzlich `private-chat-setup.sql` einmalig im SQL Editor ausgeführt werden.
 
 Für den Betrieb muss `forum-setup.sql` einmalig im SQL Editor des Supabase-Projekts ausgeführt und ein Admin-Konto durch einen Projektadministrator direkt in `forum_admins` eingetragen werden. In Supabase **Authentication → URL Configuration** müssen Site URL und Redirect URL auf die GitHub-Pages-App zeigen (`https://ashlee-star-creator.github.io/Laras-Alltagstracker/`); die App übergibt diese Adresse auch beim Registrieren als Rückleitungsziel. Das Skript bricht ab, wenn Forum-Tabellen oder die Admin-Funktion bereits existieren; bestehende Objekte müssen dann zuerst geprüft werden. Die Tabellen und Richtlinien müssen vor der Freigabe mit mehreren echten Testkonten überprüft werden.
 
