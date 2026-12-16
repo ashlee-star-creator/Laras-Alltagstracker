@@ -25,6 +25,10 @@
   let sessionVersion = 0;
   let guestMode = false;
   let profileSelected = false;
+  let inboxMode = false;
+  let inboxLoading = false;
+  let inboxSignature = "";
+  let inboxFromNotification = false;
 
   function notice(message) {
     const element = $("#forum-status");
@@ -184,6 +188,10 @@
     $("#forum-posts").replaceChildren();
     $("#forum-auth-form").reset();
     $("#forum-forget-session").hidden = true;
+    $("#inbox-open").hidden = true;
+    $("#inbox-count").textContent = "";
+    $("#inbox-list").replaceChildren();
+    inboxSignature = "";
     return removed;
   }
 
@@ -208,6 +216,15 @@
       $("#forum-password").value = "";
       notice("");
       updateChannel();
+      $("#inbox-open").hidden = false;
+      refreshInbox().catch((error) => notice(`Inbox konnte nicht geladen werden: ${error.message}`));
+      const currentUrl = new URL(window.location.href);
+      if (inboxFromNotification || currentUrl.searchParams.get("inbox") === "1") {
+        inboxFromNotification = false;
+        currentUrl.searchParams.delete("inbox");
+        window.history.replaceState(null, "", currentUrl);
+        $("#inbox-open").click();
+      }
       await loadPosts();
       try { await cleanupMedia(); }
       catch (error) { notice(`Nicht mehr benötigte Dateien konnten nicht bereinigt werden: ${error.message}`); }
@@ -365,6 +382,8 @@
   }
 
   function showMode(isPrivate) {
+    inboxMode = false;
+    $("#inbox-view").hidden = true;
     profileMode = false;
     selectedProfile = null;
     groupMode = false;
@@ -384,6 +403,213 @@
   async function rpc(name, data = {}) {
     return api(`/rest/v1/rpc/${name}`, { method: "POST", data });
   }
+
+  async function refreshInbox() {
+    if (!session || inboxLoading) return;
+    inboxLoading = true;
+    const user = session.user.id;
+    try {
+      const entries = await rpc("forum_inbox");
+      if (!session || session.user.id !== user) return;
+      $("#inbox-count").textContent = entries.length ? `(${entries.length === 100 ? "100+" : entries.length})` : "";
+      const signature = JSON.stringify(entries);
+      if (signature === inboxSignature) return;
+      inboxSignature = signature;
+      const list = $("#inbox-list");
+      list.replaceChildren();
+      if (!entries.length) list.append(textElement("p", "Keine neuen Benachrichtigungen.", "forum-copy"));
+      for (const entry of entries) {
+        const row = document.createElement("div");
+        row.className = "forum-actions";
+        const description = entry.kind === "private" ? `Neue Nachricht von ${entry.actor_name}`
+          : entry.kind === "group" ? `Neue Nachricht in ${entry.group_name} von ${entry.actor_name}`
+          : `Freundschaftsanfrage von ${entry.actor_name}`;
+        row.append(textElement("span", description));
+        row.append(button("Öffnen", async () => {
+          if (entry.kind === "group") {
+            const groups = await rpc("group_list");
+            const group = groups.find((item) => item.group_id === entry.group_id && item.member_status === "accepted");
+            if (!group) throw new Error("Gruppe nicht mehr verfügbar.");
+            if (selectedGroup && selectedGroup.group_id !== group.group_id && ($("#group-message-body").value.trim() || $("#group-message-media").files.length)
+              && !window.confirm("Beim Gruppenwechsel wird dein Nachrichtenentwurf gelöscht. Fortfahren?")) return;
+            if (selectedGroup?.group_id !== group.group_id) { $("#group-message-body").value = ""; $("#group-message-media").value = ""; }
+            showMode(false);
+            groupMode = true;
+            $("#forum-channel-view").hidden = true;
+            $("#group-view").hidden = false;
+            $("#forum-open-channels").classList.remove("active");
+            $("#forum-open-groups").classList.add("active");
+            selectedGroup = group;
+            await loadGroups();
+          } else {
+            showMode(true);
+            await refreshPrivate();
+            if (entry.kind === "private") {
+              const contact = privateContacts.find((item) => item.other_id === entry.actor_id && ["accepted", "admin", "admin_pending"].includes(item.state) && !item.blocked_by_me);
+              if (!contact) throw new Error("Chat nicht mehr verfügbar.");
+              if (!await openPrivateContact(contact)) return;
+            }
+          }
+          await rpc("forum_inbox_dismiss", { notification_id: entry.id });
+          await refreshInbox();
+        }));
+        row.append(button("Entfernen", async () => {
+          await rpc("forum_inbox_dismiss", { notification_id: entry.id });
+          await refreshInbox();
+        }));
+        list.append(row);
+      }
+    } finally { inboxLoading = false; }
+  }
+
+  $("#inbox-open").addEventListener("click", () => {
+    document.querySelector('[data-view="forum"]').click();
+    showMode(false);
+    inboxMode = true;
+    $("#forum-channel-view").hidden = true;
+    $("#inbox-view").hidden = false;
+    $("#forum-open-channels").classList.remove("active");
+    refreshInbox().catch((error) => notice(`Inbox konnte nicht geladen werden: ${error.message}`));
+  });
+
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.addEventListener("message", (event) => {
+      if (event.data?.type !== "mindfulme-open-inbox") return;
+      if (session && !guestMode) $("#inbox-open").click();
+      else inboxFromNotification = true;
+    });
+  }
+
+  function pushSupported() {
+    return window.isSecureContext && "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
+  }
+
+  function decodePushKey(value) {
+    const raw = atob(value.replace(/-/g, "+").replace(/_/g, "/") + "=".repeat((4 - value.length % 4) % 4));
+    return Uint8Array.from(raw, (character) => character.charCodeAt(0));
+  }
+
+  $("#push-enable").addEventListener("click", async () => {
+    if (!session) { notice("Bitte melde dich zuerst im Forum an."); return; }
+    if (!pushSupported()) {
+      notice("Push-Mitteilungen werden hier nicht unterstützt. Auf dem iPhone öffne MindfulMe vom Home-Bildschirm.");
+      return;
+    }
+    const owner = session.user.id;
+    const version = sessionVersion;
+    const submit = $("#push-enable");
+    submit.disabled = true;
+    try {
+      const permission = await Notification.requestPermission();
+      if (permission !== "granted") throw new Error("Die Benachrichtigungsberechtigung wurde nicht erteilt.");
+      const publicKey = await rpc("forum_push_public_key");
+      if (typeof publicKey !== "string" || !/^B[A-Za-z0-9_-]{86}$/.test(publicKey)) {
+        throw new Error("Push-Mitteilungen sind noch nicht vollständig eingerichtet.");
+      }
+      const registration = await navigator.serviceWorker.register("./service-worker.js", { scope: "./" });
+      await navigator.serviceWorker.ready;
+      let subscription = await registration.pushManager.getSubscription();
+      let created = false;
+      if (subscription) {
+        const key = subscription.options.applicationServerKey;
+        const expected = decodePushKey(publicKey);
+        if (!key || new Uint8Array(key).length !== expected.length
+          || !new Uint8Array(key).every((byte, index) => byte === expected[index])) {
+          throw new Error("Die Push-Konfiguration hat sich geändert. Bitte deaktiviere Push auf diesem Gerät und aktiviere es erneut.");
+        }
+      } else {
+        subscription = await registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: decodePushKey(publicKey) });
+        created = true;
+      }
+      if (!session || session.user.id !== owner || sessionVersion !== version) {
+        if (created && !await subscription.unsubscribe()) throw new Error("Die Push-Anmeldung konnte nicht entfernt werden.");
+        throw new Error("Das Forum-Konto wurde während der Aktivierung geändert.");
+      }
+      const data = subscription.toJSON();
+      if (!data.endpoint || !data.keys?.p256dh || !data.keys?.auth) {
+        if (created && !await subscription.unsubscribe()) {
+          throw new Error("Die unvollständige Push-Anmeldung konnte nicht entfernt werden.");
+        }
+        throw new Error("Der Browser hat eine unvollständige Push-Anmeldung zurückgegeben.");
+      }
+      try {
+        await ensureSession();
+      } catch (error) {
+        if (created && !await subscription.unsubscribe()) {
+          throw new Error(`Die Anmeldung konnte nicht erneuert werden: ${error.message}. Die Push-Anmeldung konnte nicht entfernt werden.`);
+        }
+        throw error;
+      }
+      if (!session || session.user.id !== owner || sessionVersion !== version) {
+        if (created && !await subscription.unsubscribe()) throw new Error("Die Push-Anmeldung konnte nicht entfernt werden.");
+        throw new Error("Das Forum-Konto wurde während der Aktivierung geändert.");
+      }
+      const registrationToken = session.access_token;
+      try {
+        await request("/rest/v1/rpc/forum_push_subscribe", {
+          method: "POST",
+          token: registrationToken,
+          data: { target_endpoint: data.endpoint, client_key: data.keys.p256dh, client_auth: data.keys.auth },
+        });
+      } catch (error) {
+        if (created && !await subscription.unsubscribe()) {
+          throw new Error(`Push konnte nicht registriert werden: ${error.message}. Die Browser-Anmeldung konnte nicht entfernt werden.`);
+        }
+        throw error;
+      }
+      if (!session || session.user.id !== owner || sessionVersion !== version) {
+        let cleanupError = "";
+        try {
+          await request("/rest/v1/rpc/forum_push_unsubscribe", {
+            method: "POST", token: registrationToken, data: { target_endpoint: data.endpoint },
+          });
+        } catch (error) { cleanupError = ` Server-Abmeldung fehlgeschlagen: ${error.message}`; }
+        try {
+          if (!await subscription.unsubscribe()) cleanupError += " Die Browser-Anmeldung konnte nicht entfernt werden.";
+        } catch (error) { cleanupError += ` Browser-Abmeldung fehlgeschlagen: ${error.message}`; }
+        throw new Error(`Das Forum-Konto wurde während der Aktivierung geändert.${cleanupError}`);
+      }
+      notice("Push-Mitteilungen sind auf diesem Gerät aktiviert.");
+    } catch (error) {
+      notice(`Push-Mitteilungen konnten nicht aktiviert werden: ${error.message}`);
+    } finally {
+      submit.disabled = false;
+    }
+  });
+
+  async function disablePush(savedToken = null) {
+    if (!pushSupported()) return;
+    const registration = await navigator.serviceWorker.getRegistration("./");
+    const subscription = await registration?.pushManager.getSubscription();
+    if (!subscription) return;
+    let serverError = null;
+    try {
+      if (session) await rpc("forum_push_unsubscribe", { target_endpoint: subscription.endpoint });
+      else if (savedToken) await request("/rest/v1/rpc/forum_push_unsubscribe", {
+        method: "POST", token: savedToken, data: { target_endpoint: subscription.endpoint },
+      });
+      else throw new Error("Keine Forum-Anmeldung für die Server-Abmeldung verfügbar.");
+    } catch (error) {
+      serverError = error;
+    }
+    const removed = await subscription.unsubscribe();
+    if (!removed) throw new Error("Die Push-Anmeldung konnte im Browser nicht entfernt werden.");
+    if (serverError) throw new Error(`Die Browser-Anmeldung wurde entfernt, aber die Server-Abmeldung ist fehlgeschlagen: ${serverError.message}`);
+  }
+
+  $("#push-disable").addEventListener("click", async () => {
+    const submit = $("#push-disable");
+    submit.disabled = true;
+    try {
+      if (!pushSupported()) throw new Error("Push-Mitteilungen werden hier nicht unterstützt.");
+      await disablePush();
+      notice("Push-Mitteilungen sind auf diesem Gerät deaktiviert.");
+    } catch (error) {
+      notice(`Push-Mitteilungen konnten nicht vollständig deaktiviert werden: ${error.message}`);
+    } finally {
+      submit.disabled = false;
+    }
+  });
 
   const mediaTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "video/mp4", "video/webm", "video/quicktime"]);
   const mediaChunkSize = 6 * 1024 * 1024;
@@ -582,17 +808,29 @@
     privateLoading = true;
     try {
       const user = session.user.id;
-      const [code, contacts] = await Promise.all([rpc("chat_my_code"), rpc("chat_contacts")]);
+      const [code, contacts, admins] = await Promise.all([rpc("chat_my_code"), rpc("chat_contacts"), rpc("chat_admins")]);
       if (!session || session.user.id !== user) return;
       privateContacts = contacts;
       $("#private-code").textContent = code;
+      const adminList = $("#private-admins");
+      adminList.replaceChildren();
+      if (!admins.length) adminList.append(textElement("p", "Kein Admin-Profil verfügbar.", "forum-copy"));
+      for (const person of admins) {
+        adminList.append(button(`${person.display_name} anschreiben`, async () => {
+          await rpc("chat_open_admin", { admin_id: person.user_id });
+          await refreshPrivate();
+          const contact = privateContacts.find((item) => item.other_id === person.user_id);
+          if (!contact) throw new Error("Admin-Chat nicht verfügbar.");
+          await openPrivateContact(contact);
+        }));
+      }
       const container = $("#private-contacts");
       container.replaceChildren();
       if (!contacts.length) container.append(textElement("p", "Noch keine Freundschaften oder Anfragen.", "forum-copy"));
       for (const contact of contacts) {
         const row = document.createElement("div");
         row.className = "forum-actions";
-        const label = contact.blocked_by_me ? "Blockiert" : contact.state === "accepted" ? "Befreundet" : contact.incoming ? "Eingehende Anfrage" : "Anfrage gesendet";
+        const label = contact.blocked_by_me ? "Blockiert" : contact.state === "accepted" ? "Befreundet" : contact.state === "admin" ? "Admin-Chat" : contact.incoming ? "Eingehende Anfrage" : "Anfrage gesendet";
         row.append(textElement("strong", `${contact.display_name} – ${label}`));
         if (contact.blocked_by_me) {
           row.append(button("Blockierung aufheben", async () => {
@@ -600,7 +838,7 @@
             await refreshPrivate();
           }));
         } else {
-          if (contact.state === "pending" && contact.incoming) {
+          if (["pending", "admin_pending"].includes(contact.state) && contact.incoming) {
             row.append(button("Annehmen", async () => {
               await rpc("chat_respond", { other_id: contact.other_id, accept_request: true });
               await refreshPrivate();
@@ -610,17 +848,12 @@
               await refreshPrivate();
             }));
           }
-          if (contact.state === "accepted") {
+          if (["accepted", "admin", "admin_pending"].includes(contact.state)) {
             row.append(button("Chat öffnen", async () => {
-              if (privateContact && privateContact.other_id !== contact.other_id && ($("#private-body").value.trim() || $("#private-media").files.length)
-                && !window.confirm("Beim Chatwechsel wird dein Nachrichtenentwurf gelöscht. Fortfahren?")) return;
-              if (privateContact?.other_id !== contact.other_id) { $("#private-body").value = ""; $("#private-media").value = ""; }
-              privateContact = contact;
-              $("#private-share-consent").checked = false;
-              await loadPrivateMessages();
+              await openPrivateContact(contact);
             }));
           }
-          row.append(button(contact.state === "accepted" ? "Freundschaft entfernen" : "Anfrage zurückziehen", async () => {
+          if (contact.state !== "admin") row.append(button(contact.state === "accepted" ? "Freundschaft entfernen" : "Anfrage zurückziehen", async () => {
             if (!window.confirm("Möchtest du die Verbindung wirklich entfernen? Der Chat ist dann für beide nicht mehr sichtbar.")) return;
             await rpc("chat_remove", { other_id: contact.other_id });
             await refreshPrivate();
@@ -633,7 +866,7 @@
         }
         container.append(row);
       }
-      if (privateContact && !contacts.some((item) => item.other_id === privateContact.other_id && item.state === "accepted" && !item.blocked_by_me)) {
+      if (privateContact && !contacts.some((item) => item.other_id === privateContact.other_id && ["accepted", "admin", "admin_pending"].includes(item.state) && !item.blocked_by_me)) {
         privateContact = null;
         $("#private-conversation").hidden = true;
         releaseMedia($("#private-messages"));
@@ -643,6 +876,16 @@
     } finally {
       privateLoading = false;
     }
+  }
+
+  async function openPrivateContact(contact) {
+    if (privateContact && privateContact.other_id !== contact.other_id && ($("#private-body").value.trim() || $("#private-media").files.length)
+      && !window.confirm("Beim Chatwechsel wird dein Nachrichtenentwurf gelöscht. Fortfahren?")) return false;
+    if (privateContact?.other_id !== contact.other_id) { $("#private-body").value = ""; $("#private-media").value = ""; }
+    privateContact = contact;
+    $("#private-share-consent").checked = false;
+    await loadPrivateMessages();
+    return true;
   }
 
   async function loadPrivateMessages() {
@@ -986,12 +1229,16 @@
       try { token = readSession()?.access_token; }
       catch { /* The local session can still be removed if it is unreadable. */ }
     }
+    let pushError = null;
+    try { await disablePush(token); }
+    catch (error) { pushError = error; }
+    token = session?.access_token || token;
     const removed = resetMember();
     try {
       if (token) await request("/auth/v1/logout", { method: "POST", token });
-      notice(removed ? "Du bist vom Forum abgemeldet." : "Die gespeicherte Anmeldung konnte nicht entfernt werden. Bitte lösche die Websitedaten im Browser.");
+      notice(`${removed ? "Du bist vom Forum abgemeldet." : "Die gespeicherte Anmeldung konnte nicht entfernt werden. Bitte lösche die Websitedaten im Browser."}${pushError ? ` Push konnte nicht vollständig deaktiviert werden: ${pushError.message}` : ""}`);
     } catch (error) {
-      notice(`Du bist auf dieser Seite abgemeldet. Die Abmeldung beim Server ist fehlgeschlagen: ${error.message}${removed ? "" : " Die gespeicherte Anmeldung konnte nicht entfernt werden; bitte lösche die Websitedaten im Browser."}`);
+      notice(`Du bist auf dieser Seite abgemeldet. Die Abmeldung beim Server ist fehlgeschlagen: ${error.message}${removed ? "" : " Die gespeicherte Anmeldung konnte nicht entfernt werden; bitte lösche die Websitedaten im Browser."}${pushError ? ` Push konnte nicht vollständig deaktiviert werden: ${pushError.message}` : ""}`);
     }
   }
   $("#forum-logout").addEventListener("click", logout);
@@ -1094,7 +1341,7 @@
   window.setInterval(() => {
     if ((!session && !guestMode) || $("#view-forum").hidden || document.hidden || $("#forum-posts").contains(document.activeElement)) return;
     if (document.querySelector("#forum-channel-view:not([hidden]) .forum-media, #private-view:not([hidden]) .forum-media, #group-view:not([hidden]) .forum-media, #forum-channel-view:not([hidden]) [data-media-loading], #private-view:not([hidden]) [data-media-loading], #group-view:not([hidden]) [data-media-loading]")) return;
-    if (profileMode) return;
+    if (profileMode || inboxMode) return;
     if (groupMode) {
       if ($("#group-view").contains(document.activeElement) && ["TEXTAREA", "INPUT", "SELECT"].includes(document.activeElement.tagName)) return;
       loadGroups().catch((error) => notice(`Gruppen konnten nicht aktualisiert werden: ${error.message}`));
@@ -1103,4 +1350,12 @@
       refreshPrivate().catch((error) => notice(`Private Chats konnten nicht aktualisiert werden: ${error.message}`));
     } else loadPosts().catch((error) => notice(`Beiträge konnten nicht aktualisiert werden: ${error.message}`));
   }, 15000);
+
+  function updateInboxWhenVisible() {
+    if (session && !guestMode && !document.hidden) {
+      refreshInbox().catch((error) => notice(`Inbox konnte nicht aktualisiert werden: ${error.message}`));
+    }
+  }
+  window.setInterval(updateInboxWhenVisible, 5000);
+  document.addEventListener("visibilitychange", updateInboxWhenVisible);
 })();

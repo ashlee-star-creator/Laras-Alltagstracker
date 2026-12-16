@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MindfulMe Push-Schlüssel</title></head>
+<body>
+  <h1>Push-Schlüssel erzeugen</h1>
+  <p>Diese Seite erzeugt die Schlüssel ausschließlich in diesem Browser. Sie werden nicht übertragen oder gespeichert.</p>
+  <p><strong>Den privaten Schlüssel nur in Supabase als Secret eintragen. Niemals im Chat oder öffentlich teilen.</strong></p>
+  <button type="button" id="generate">Neue Schlüssel erzeugen</button>
+  <p id="status" role="status"></p>
+  <label for="public-key">Öffentlicher Schlüssel</label><br><textarea id="public-key" rows="3" cols="80" readonly></textarea><br>
+  <label for="private-key">Privater Schlüssel – geheim halten</label><br><textarea id="private-key" rows="3" cols="80" readonly></textarea>
+  <script>
+    "use strict";
+    document.querySelector("#generate").addEventListener("click", async () => {
+      const status = document.querySelector("#status");
+      try {
+        const keys = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+        const publicBytes = new Uint8Array(await crypto.subtle.exportKey("raw", keys.publicKey));
+        const privateKey = await crypto.subtle.exportKey("jwk", keys.privateKey);
+        const base64url = (bytes) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+        if (typeof privateKey.d !== "string") throw new Error("Der private Schlüssel fehlt.");
+        document.querySelector("#public-key").value = base64url(publicBytes);
+        document.querySelector("#private-key").value = privateKey.d;
+        status.textContent = "Schlüssel erzeugt. Bitte vor dem Schließen sicher im Supabase-Dashboard hinterlegen.";
+      } catch (error) {
+        status.textContent = `Schlüssel konnten nicht erzeugt werden: ${error.message}`;
+      }
+    });
+  </script>
+</body>
+</html>

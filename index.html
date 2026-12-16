@@ -4,12 +4,15 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#19271f">
+    <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="description" content="Dein persönlicher Alltagstracker für Wohlbefinden, Routinen und Gesundheit.">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="manifest" href="manifest.webmanifest">
+    <link rel="apple-touch-icon" href="icon-192.png">
     <title>MindfulMe</title>
     <link rel="stylesheet" href="styles.css?v=botanical-2">
     <script src="app.js?v=line-icons-1" defer></script>
-    <script src="forum.js?v=forum-session-1" defer></script>
+    <script src="forum.js?v=push-inbox-1" defer></script>
   </head>
   <body>
     <main id="profile-screen" class="profile-screen">
@@ -60,7 +63,7 @@
       <main class="main-content">
         <header class="topbar">
           <div class="breadcrumb"><span>Mein Bereich</span><span aria-hidden="true">/</span><strong id="page-name">Überblick</strong></div>
-          <div class="topbar-actions"><div class="topbar-date"><span class="online-dot"></span><span id="today-label"></span></div><button type="button" class="button button-secondary" id="switch-profile">Profil wechseln</button></div>
+          <div class="topbar-actions"><div class="topbar-date"><span class="online-dot"></span><span id="today-label"></span></div><button type="button" class="button button-secondary" id="inbox-open" hidden>Inbox <span id="inbox-count"></span></button><button type="button" class="button button-secondary" id="switch-profile">Profil wechseln</button></div>
         </header>
 
         <div id="storage-notice" class="storage-notice" role="status" hidden></div>
@@ -451,6 +454,16 @@
               <button type="button" class="button button-secondary" id="forum-open-groups">Gruppenchats</button>
               <button type="button" class="button button-secondary" id="forum-open-profile">Mein Profil</button>
             </div>
+            <article id="inbox-view" class="panel module-card" hidden>
+              <h2>Inbox</h2>
+              <p class="forum-copy">Neue Nachrichten und Freundschaftsanfragen werden hier angezeigt.</p>
+              <p class="forum-copy">Push-Mitteilungen zeigen keinen Nachrichtentext. Auf dem iPhone muss MindfulMe zuerst zum Home-Bildschirm hinzugefügt und von dort geöffnet werden.</p>
+              <div class="forum-actions">
+                <button type="button" class="button button-secondary" id="push-enable">Push-Mitteilungen aktivieren</button>
+                <button type="button" class="button button-secondary" id="push-disable">Push-Mitteilungen deaktivieren</button>
+              </div>
+              <div id="inbox-list"></div>
+            </article>
             <div id="forum-channel-view">
             <div class="forum-actions" id="forum-channels" role="group" aria-label="Forum-Kanäle">
               <button type="button" class="button button-secondary" data-forum-channel="allgemein">Allgemein</button>
@@ -478,6 +491,9 @@
               <article class="panel module-card">
                 <h2>Freunde & Privatnachrichten</h2>
                 <p class="forum-copy">Teile deinen Freundschaftscode nur mit Personen, von denen du Anfragen erhalten möchtest. Private Nachrichten liegen bei Supabase und sind nicht Ende-zu-Ende verschlüsselt.</p>
+                <h3>Administration anschreiben</h3>
+                <p class="forum-copy">Du kannst die Administration auch ohne Freundschaft kontaktieren.</p>
+                <div id="private-admins"></div>
                 <p class="forum-copy">Dein Freundschaftscode: <strong id="private-code">Wird geladen …</strong></p>
                 <form id="private-request-form" class="form-stack">
                   <label for="private-code-input">Freundschaftscode</label>
@@ -489,7 +505,7 @@
               </article>
               <article id="private-conversation" class="panel module-card" hidden>
                 <h2 id="private-title"></h2>
-                <p class="forum-copy">Nur du und die befreundete Person können diese Nachrichten im Chat sehen. Heruntergeladene oder kopierte Inhalte lassen sich nicht zurückholen.</p>
+                <p class="forum-copy">Nur du und die andere Person können diese Nachrichten im Chat sehen. Heruntergeladene oder kopierte Inhalte lassen sich nicht zurückholen.</p>
                 <div id="private-messages" class="forum-posts"></div>
                 <form id="private-form" class="form-stack">
                   <label for="private-body">Nachricht</label><textarea id="private-body" maxlength="4000" rows="3"></textarea>
