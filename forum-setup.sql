@@ -39,6 +39,41 @@ create table if not exists public.forum_profiles (
   user_id uuid primary key references auth.users (id) on delete cascade,
   display_name text not null check (char_length(btrim(display_name)) between 1 and 40)
 );
+create unique index forum_profiles_display_name_ci_unique
+  on public.forum_profiles (lower(btrim(display_name)));
+
+create or replace function public.forum_nickname_available(target_name text)
+returns boolean
+language sql stable security definer set search_path = ''
+as $$
+  select target_name is not null
+    and char_length(btrim(target_name)) between 1 and 40
+    and not exists (
+      select 1 from public.forum_profiles
+      where lower(btrim(display_name)) = lower(btrim(target_name))
+    );
+$$;
+revoke all on function public.forum_nickname_available(text) from public;
+grant execute on function public.forum_nickname_available(text) to anon, authenticated;
+
+create or replace function public.create_forum_profile_for_auth_user()
+returns trigger
+language plpgsql security definer set search_path = ''
+as $$
+declare requested_name text := nullif(btrim(new.raw_user_meta_data->>'display_name'), '');
+begin
+  if requested_name is not null then
+    insert into public.forum_profiles (user_id, display_name)
+      values (new.id, requested_name);
+  end if;
+  return new;
+end;
+$$;
+revoke all on function public.create_forum_profile_for_auth_user() from public, anon, authenticated;
+create trigger create_forum_profile_after_signup
+  after insert on auth.users
+  for each row execute function public.create_forum_profile_for_auth_user();
+
 alter table public.forum_profiles enable row level security;
 revoke all on public.forum_profiles from public, anon, authenticated;
 grant select, insert, update on public.forum_profiles to authenticated;

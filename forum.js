@@ -956,6 +956,13 @@
     if ($("#forum-password").value.length < 8) { notice("Bitte wähle ein Passwort mit mindestens acht Zeichen."); return; }
     try {
       notice("Konto wird erstellt …");
+      const available = await request("/rest/v1/rpc/forum_nickname_available", {
+        method: "POST", token: null, data: { target_name: name },
+      });
+      if (!available) {
+        notice("Dieser Nickname ist bereits vergeben. Bitte wähle einen anderen.");
+        return;
+      }
       const redirectUrl = new URL(window.location.href);
       redirectUrl.search = "";
       redirectUrl.hash = "";
