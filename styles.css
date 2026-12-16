@@ -233,9 +233,11 @@ input[type="date"], input[type="time"] { color: #65736a; }
 .forum-comments { display: grid; gap: 8px; margin: 14px 0; border-top: 1px solid var(--line); padding-top: 12px; color: var(--body); overflow-wrap: anywhere; }
 .forum-comments .button { margin-left: 8px; }
 .forum-attachment { margin: 10px 0; }
+.forum-media { display: block; max-width: 100%; max-height: 480px; margin: 10px 0; border-radius: 12px; }
+.forum-avatar { display: block; width: 120px; height: 120px; object-fit: cover; border-radius: 50%; margin: 10px 0; }
 .forum-consent { display: flex; align-items: center; gap: 8px; margin-top: 10px; line-height: 1.5; }
 .forum-consent input { width: auto; min-height: auto; }
-#private-view { display: grid; gap: 12px; }
+#private-view, #group-view { display: grid; gap: 12px; }
 .progress-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 10px; margin-top: 15px; }
 .progress-stats > div { display: grid; gap: 4px; border-radius: 8px; background: #f5f8f4; padding: 13px; }
 .progress-stats strong { color: #456453; font-family: Georgia, serif; font-size: 23px; font-weight: 500; }

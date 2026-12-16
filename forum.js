@@ -2,6 +2,7 @@
 
 (() => {
   const projectUrl = "https://zilgapigrmgahklbhcbw.supabase.co";
+  const storageUploadUrl = "https://zilgapigrmgahklbhcbw.storage.supabase.co";
   const publicKey = "sb_publishable_P9KTDiEDnNG_tRSUAOe_lw_ghH8ALWd";
   const $ = (selector) => document.querySelector(selector);
   let session = null;
@@ -14,6 +15,12 @@
   let privateContact = null;
   let privateContacts = [];
   let privateLoading = false;
+  let groupMode = false;
+  let selectedGroup = null;
+  let groupLoading = false;
+  let profileMode = false;
+  let selectedProfile = null;
+  let cleanupPromise = null;
 
   function notice(message) {
     const element = $("#forum-status");
@@ -92,6 +99,7 @@
   }
 
   function resetMember() {
+    releaseMedia(document);
     setSession(null);
     admin = false;
     privateContact = null;
@@ -104,6 +112,17 @@
     $("#private-contacts").replaceChildren();
     $("#private-messages").replaceChildren();
     $("#private-conversation").hidden = true;
+    selectedGroup = null;
+    $("#group-conversation").hidden = true;
+    $("#group-list").replaceChildren();
+    $("#group-messages").replaceChildren();
+    $("#group-message-body").value = "";
+    for (const selector of ["#forum-post-media", "#private-media", "#group-message-media", "#profile-avatar-file"]) $(selector).value = "";
+    $("#profile-avatar").replaceChildren();
+    $("#profile-avatar-remove").checked = false;
+    $("#profile-bio").value = "";
+    $("#profile-bio-text").textContent = "";
+    $("#profile-friends").replaceChildren();
     showMode(false);
     $("#forum-member").hidden = true;
     $("#forum-auth").hidden = false;
@@ -130,6 +149,8 @@
       notice("");
       updateChannel();
       await loadPosts();
+      try { await cleanupMedia(); }
+      catch (error) { notice(`Nicht mehr benötigte Dateien konnten nicht bereinigt werden: ${error.message}`); }
     } catch (error) {
       resetMember();
       throw error;
@@ -156,6 +177,7 @@
     if (!window.confirm("Möchtest du diesen Inhalt wirklich löschen?")) return;
     await api(`/rest/v1/${table}?id=eq.${encodeURIComponent(id)}`, { method: "DELETE" });
     await loadPosts();
+    if (table === "forum_posts") await cleanupAfterChange("Beitrag gelöscht.");
   }
 
   async function showAttachment(id, container) {
@@ -192,6 +214,7 @@
 
   function renderPosts(posts, comments) {
     const container = $("#forum-posts");
+    releaseMedia(container);
     container.replaceChildren();
     if (!posts.length) {
       container.append(textElement("p", "In diesem Kanal gibt es noch keine Beiträge.", "empty-state"));
@@ -201,9 +224,10 @@
       const card = document.createElement("article");
       card.className = "panel module-card forum-post";
       const author = post.profile?.display_name || "Forum-Mitglied";
-      card.append(textElement("strong", author));
+      card.append(button(author, async () => openProfile(post.author_id)));
       card.append(textElement("small", ` · ${new Date(post.created_at).toLocaleString("de-DE")}`));
       card.append(textElement("p", post.body, "forum-message"));
+      if (post.media_id) card.append(mediaHolder(post.media_id));
       if (post.has_attachment) {
         const attachment = document.createElement("div");
         attachment.append(button("Geteilten Inhalt anzeigen", () => showAttachment(post.id, attachment)));
@@ -264,7 +288,7 @@
     loading = true;
     const selected = channel;
     try {
-      const posts = await api(`/rest/v1/forum_posts?select=id,author_id,body,created_at,has_attachment,profile:forum_profiles(display_name)&channel=eq.${encodeURIComponent(selected)}&order=created_at.desc,id.desc&limit=50`);
+      const posts = await api(`/rest/v1/forum_posts?select=id,author_id,body,created_at,has_attachment,media_id,profile:forum_profiles(display_name)&channel=eq.${encodeURIComponent(selected)}&order=created_at.desc,id.desc&limit=50`);
       const ids = posts.map((post) => post.id);
       const comments = ids.length ? await api(`/rest/v1/forum_comments?select=id,post_id,author_id,body,created_at,profile:forum_profiles(display_name)&post_id=in.(${ids.join(",")})&order=created_at.asc,id.asc&limit=1000`) : [];
       if (session && channel === selected) renderPosts(posts, comments);
@@ -275,9 +299,16 @@
   }
 
   function showMode(isPrivate) {
+    profileMode = false;
+    selectedProfile = null;
+    groupMode = false;
     privateMode = isPrivate;
     $("#forum-channel-view").hidden = isPrivate;
     $("#private-view").hidden = !isPrivate;
+    $("#group-view").hidden = true;
+    $("#profile-view").hidden = true;
+    $("#forum-open-groups").classList.remove("active");
+    $("#forum-open-profile").classList.remove("active");
     $("#forum-open-private").classList.toggle("active", isPrivate);
     $("#forum-open-channels").classList.toggle("active", !isPrivate);
     $("#forum-share-consent").checked = false;
@@ -286,6 +317,192 @@
 
   async function rpc(name, data = {}) {
     return api(`/rest/v1/rpc/${name}`, { method: "POST", data });
+  }
+
+  const mediaTypes = new Set(["image/jpeg", "image/png", "image/webp", "image/gif", "video/mp4", "video/webm", "video/quicktime"]);
+  const mediaChunkSize = 6 * 1024 * 1024;
+  const mediaBucket = "mindfulme-media";
+
+  function validateMedia(file, imageOnly = false) {
+    if (!mediaTypes.has(file.type) || (imageOnly && !file.type.startsWith("image/"))) {
+      throw new Error(imageOnly ? "Bitte wähle ein JPEG-, PNG-, WebP- oder GIF-Bild." : "Dieses Foto- oder Videoformat wird nicht unterstützt.");
+    }
+    const limit = (file.type.startsWith("image/") ? 5 : 25) * 1024 * 1024;
+    if (!file.size || file.size > limit) throw new Error(`Die Datei muss zwischen 1 Byte und ${limit / 1024 / 1024} MB groß sein.`);
+    if (file.name.length > 255) throw new Error("Der Dateiname darf höchstens 255 Zeichen lang sein.");
+  }
+
+  async function storageRequest(path, { method = "GET", headers = {}, body } = {}) {
+    await ensureSession();
+    const url = new URL(path, projectUrl);
+    if (![new URL(projectUrl).origin, new URL(storageUploadUrl).origin].includes(url.origin) || !url.pathname.startsWith("/storage/v1/")) {
+      throw new Error("Ungültige Adresse des Dateispeichers.");
+    }
+    const response = await fetch(url.href, {
+      method,
+      redirect: "error",
+      cache: "no-store",
+      headers: { apikey: publicKey, Authorization: `Bearer ${session.access_token}`, ...headers },
+      ...(body === undefined ? {} : { body }),
+    });
+    if (!response.ok) {
+      const text = await response.text();
+      let detail = "";
+      try { detail = JSON.parse(text).message || ""; } catch { detail = text.slice(0, 200); }
+      throw new Error(detail || `Dateispeicherfehler (${response.status})`);
+    }
+    return response;
+  }
+
+  async function deleteStoredMedia(id) {
+    await storageRequest(`/storage/v1/object/${mediaBucket}`, {
+      method: "DELETE",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ prefixes: [id] }),
+    });
+    await rpc("media_forget", { target: id });
+  }
+
+  async function cleanupMedia() {
+    if (!cleanupPromise) {
+      cleanupPromise = (async () => {
+        const items = await rpc("media_cleanup_candidates");
+        for (const item of items) await deleteStoredMedia(item.object_name);
+      })().finally(() => { cleanupPromise = null; });
+    }
+    await cleanupPromise;
+  }
+
+  async function cleanupAfterChange(message) {
+    try {
+      await cleanupMedia();
+      notice(message);
+    } catch (error) {
+      notice(`${message} Eine nicht mehr benötigte Datei konnte nicht entfernt werden: ${error.message}`);
+    }
+  }
+
+  async function uploadMedia(id, file, user) {
+    const metadata = `bucketName ${btoa(mediaBucket)},objectName ${btoa(id)},contentType ${btoa(file.type)},cacheControl ${btoa("0")}`;
+    const creation = await storageRequest(`${storageUploadUrl}/storage/v1/upload/resumable`, {
+      method: "POST",
+      headers: { "Tus-Resumable": "1.0.0", "Upload-Length": String(file.size), "Upload-Metadata": metadata },
+    });
+    const location = creation.headers.get("Location");
+    if (!location) throw new Error("Der Dateispeicher hat keine Upload-Adresse zurückgegeben.");
+    const uploadUrl = new URL(location, `${storageUploadUrl}/storage/v1/upload/resumable`).href;
+    let offset = 0;
+    let retries = 0;
+    try {
+      while (offset < file.size) {
+        if (!session || session.user.id !== user) throw new Error("Die Anmeldung wurde während des Uploads geändert.");
+        const end = Math.min(offset + mediaChunkSize, file.size);
+        notice(`Datei wird hochgeladen: ${end} von ${file.size} Bytes.`);
+        try {
+          const response = await storageRequest(uploadUrl, {
+            method: "PATCH",
+            headers: { "Tus-Resumable": "1.0.0", "Upload-Offset": String(offset), "Content-Type": "application/offset+octet-stream" },
+            body: file.slice(offset, end),
+          });
+          const header = response.headers.get("Upload-Offset");
+          const next = Number(header);
+          if (header === null || !Number.isInteger(next) || next !== end) throw new Error("Der Dateispeicher hat einen ungültigen Upload-Fortschritt gemeldet.");
+          offset = next;
+          retries = 0;
+        } catch (error) {
+          if (++retries > 3) throw error;
+          await new Promise((resolve) => window.setTimeout(resolve, retries * 1000));
+          const response = await storageRequest(uploadUrl, { method: "HEAD", headers: { "Tus-Resumable": "1.0.0" } });
+          const header = response.headers.get("Upload-Offset");
+          const next = Number(header);
+          if (header === null || !Number.isInteger(next) || next < offset || next > end) throw new Error("Der Upload-Fortschritt konnte nicht bestätigt werden.");
+          offset = next;
+        }
+      }
+    } catch (error) {
+      try { await storageRequest(uploadUrl, { method: "DELETE", headers: { "Tus-Resumable": "1.0.0" } }); }
+      catch (terminationError) { throw new Error(`${error.message} Der abgebrochene Upload konnte nicht beendet werden: ${terminationError.message}`); }
+      throw error;
+    }
+  }
+
+  async function publishWithMedia(file, audience, send, imageOnly = false) {
+    if (!file) {
+      await send(null);
+      return true;
+    }
+    validateMedia(file, imageOnly);
+    if (!window.confirm(`„${file.name}“ wird ${audience} sichtbar. Jetzt hochladen und teilen?`)) return false;
+    const user = session.user.id;
+    await cleanupMedia();
+    const id = await rpc("media_begin", { file_type: file.type, original_name: file.name, total_bytes: file.size });
+    try {
+      await uploadMedia(id, file, user);
+      if (!session || session.user.id !== user) throw new Error("Die Anmeldung wurde während des Uploads geändert.");
+      await send(id);
+      return true;
+    } catch (error) {
+      try { await deleteStoredMedia(id); }
+      catch (cleanupError) { throw new Error(`${error.message} Der Upload konnte nicht vollständig bereinigt werden: ${cleanupError.message}`); }
+      throw error;
+    }
+  }
+
+  function releaseMedia(container) {
+    container.querySelectorAll("[data-media-url]").forEach((element) => {
+      URL.revokeObjectURL(element.dataset.mediaUrl);
+      delete element.dataset.mediaUrl;
+    });
+  }
+
+  async function showMedia(id, holder, avatar = false) {
+    holder.dataset.currentMedia = id;
+    holder.dataset.mediaLoading = "true";
+    try {
+      const user = session?.user.id;
+      const rows = await rpc("media_info", { target: id });
+      const info = rows[0];
+      if (!info || info.object_name !== id || !mediaTypes.has(info.mime)) {
+        throw new Error("Die Datei ist nicht verfügbar oder ungültig.");
+      }
+      const response = await storageRequest(`/storage/v1/object/authenticated/${mediaBucket}/${encodeURIComponent(id)}`);
+      const blob = await response.blob();
+      if (!session || session.user.id !== user || !holder.isConnected || holder.dataset.currentMedia !== id) return;
+      if (blob.size !== info.byte_size) throw new Error("Die Datei wurde unvollständig geladen.");
+      const url = URL.createObjectURL(blob);
+      const media = document.createElement(info.mime.startsWith("image/") ? "img" : "video");
+      media.dataset.mediaUrl = url;
+      media.className = avatar ? "forum-avatar" : "forum-media";
+      if (media.tagName === "IMG") media.alt = avatar ? "Profilbild" : `Geteiltes Bild: ${info.file_name}`;
+      else { media.controls = true; media.preload = "metadata"; }
+      media.src = url;
+      releaseMedia(holder);
+      holder.replaceChildren(media);
+      if (!avatar) holder.append(button("Datei schließen", async () => {
+        releaseMedia(holder);
+        holder.replaceChildren(mediaOpenButton(id, holder));
+      }));
+    } finally {
+      if (holder.dataset.currentMedia === id) delete holder.dataset.mediaLoading;
+    }
+  }
+
+  function mediaOpenButton(id, holder) {
+    return button("Foto oder Video laden", async () => {
+      holder.textContent = "Datei wird geladen …";
+      try {
+        await showMedia(id, holder);
+      } catch (error) {
+        holder.replaceChildren(mediaOpenButton(id, holder));
+        throw error;
+      }
+    });
+  }
+
+  function mediaHolder(id) {
+    const holder = document.createElement("div");
+    holder.append(mediaOpenButton(id, holder));
+    return holder;
   }
 
   async function refreshPrivate() {
@@ -323,9 +540,9 @@
           }
           if (contact.state === "accepted") {
             row.append(button("Chat öffnen", async () => {
-              if (privateContact && privateContact.other_id !== contact.other_id && $("#private-body").value.trim()
+              if (privateContact && privateContact.other_id !== contact.other_id && ($("#private-body").value.trim() || $("#private-media").files.length)
                 && !window.confirm("Beim Chatwechsel wird dein Nachrichtenentwurf gelöscht. Fortfahren?")) return;
-              if (privateContact?.other_id !== contact.other_id) $("#private-body").value = "";
+              if (privateContact?.other_id !== contact.other_id) { $("#private-body").value = ""; $("#private-media").value = ""; }
               privateContact = contact;
               $("#private-share-consent").checked = false;
               await loadPrivateMessages();
@@ -347,6 +564,7 @@
       if (privateContact && !contacts.some((item) => item.other_id === privateContact.other_id && item.state === "accepted" && !item.blocked_by_me)) {
         privateContact = null;
         $("#private-conversation").hidden = true;
+        releaseMedia($("#private-messages"));
         $("#private-messages").replaceChildren();
       }
       if (privateContact) await loadPrivateMessages();
@@ -360,11 +578,12 @@
     const contact = privateContact;
     const me = session.user.id;
     const ids = [me, contact.other_id].sort();
-    const messages = await api(`/rest/v1/chat_messages?select=id,sender,body,has_attachment,created_at&user_low=eq.${encodeURIComponent(ids[0])}&user_high=eq.${encodeURIComponent(ids[1])}&order=id.desc&limit=100`);
+    const messages = await api(`/rest/v1/chat_messages?select=id,sender,body,has_attachment,media_id,created_at&user_low=eq.${encodeURIComponent(ids[0])}&user_high=eq.${encodeURIComponent(ids[1])}&order=id.desc&limit=100`);
     if (!session || session.user.id !== me || privateContact?.other_id !== contact.other_id) return;
     $("#private-title").textContent = `Chat mit ${contact.display_name}`;
     $("#private-conversation").hidden = false;
     const container = $("#private-messages");
+    releaseMedia(container);
     container.replaceChildren();
     for (const message of messages.reverse()) {
       const card = document.createElement("div");
@@ -372,6 +591,7 @@
       card.append(textElement("strong", message.sender === me ? "Du" : contact.display_name));
       card.append(textElement("small", ` · ${new Date(message.created_at).toLocaleString("de-DE")}`));
       card.append(textElement("p", message.body));
+      if (message.media_id) card.append(mediaHolder(message.media_id));
       if (message.has_attachment) {
         const holder = document.createElement("div");
         holder.append(button("Geteilten Inhalt anzeigen", async () => {
@@ -383,6 +603,214 @@
       container.append(card);
     }
   }
+
+  async function loadGroups() {
+    if (!session || groupLoading) return;
+    groupLoading = true;
+    try {
+      const currentUser = session.user.id;
+      const groups = await rpc("group_list");
+      if (!session || session.user.id !== currentUser) return;
+      const list = $("#group-list");
+      list.replaceChildren();
+      if (!groups.length) list.append(textElement("p", "Noch keine Gruppen oder Einladungen.", "forum-copy"));
+      for (const group of groups) {
+        const row = document.createElement("div");
+        row.className = "forum-actions";
+        row.append(textElement("strong", `${group.group_name} – ${group.member_status === "pending" ? "Einladung" : "Mitglied"}`));
+        if (group.member_status === "pending") {
+          for (const [label, accept] of [["Annehmen", true], ["Ablehnen", false]]) {
+            row.append(button(label, async () => {
+              await rpc("group_respond", { target_group: group.group_id, accept_invitation: accept });
+              await loadGroups();
+            }));
+          }
+        } else {
+          row.append(button("Gruppe öffnen", async () => {
+            if (selectedGroup && selectedGroup.group_id !== group.group_id && ($("#group-message-body").value.trim() || $("#group-message-media").files.length)
+              && !window.confirm("Beim Gruppenwechsel wird dein Nachrichtenentwurf gelöscht. Fortfahren?")) return;
+            if (selectedGroup?.group_id !== group.group_id) { $("#group-message-body").value = ""; $("#group-message-media").value = ""; }
+            selectedGroup = group;
+            await loadGroupConversation();
+          }));
+        }
+        list.append(row);
+      }
+      if (selectedGroup) {
+        selectedGroup = groups.find((group) => group.group_id === selectedGroup.group_id && group.member_status === "accepted") || null;
+        if (selectedGroup) await loadGroupConversation();
+        else {
+          $("#group-conversation").hidden = true;
+          releaseMedia($("#group-messages"));
+          $("#group-messages").replaceChildren();
+        }
+      }
+    } finally { groupLoading = false; }
+  }
+
+  async function openProfile(userId) {
+    if (!session) return;
+    showMode(false);
+    profileMode = true;
+    selectedProfile = userId;
+    delete $("#profile-avatar").dataset.currentMedia;
+    releaseMedia($("#profile-avatar"));
+    $("#profile-avatar").replaceChildren();
+    $("#forum-channel-view").hidden = true;
+    $("#profile-view").hidden = false;
+    $("#forum-open-channels").classList.remove("active");
+    $("#forum-open-profile").classList.toggle("active", userId === session.user.id);
+    const [profiles, friends] = await Promise.all([
+      api(`/rest/v1/forum_profiles?select=user_id,display_name,bio,avatar_media&user_id=eq.${encodeURIComponent(userId)}`),
+      rpc("profile_friends", { target_user: userId }),
+    ]);
+    if (!session || !profileMode || selectedProfile !== userId) return;
+    if (!profiles[0]) throw new Error("Profil nicht gefunden.");
+    $("#profile-display-name").textContent = profiles[0].display_name;
+    $("#profile-bio-text").textContent = profiles[0].bio || "Noch keine Bio.";
+    const friendList = $("#profile-friends");
+    friendList.replaceChildren();
+    if (!friends.length) friendList.textContent = "Noch keine Freunde.";
+    for (const friend of friends) friendList.append(button(friend.display_name, () => openProfile(friend.user_id)));
+    const avatar = $("#profile-avatar");
+    releaseMedia(avatar);
+    avatar.replaceChildren();
+    if (profiles[0].avatar_media) {
+      showMedia(profiles[0].avatar_media, avatar, true).catch((error) => {
+        if (profileMode && selectedProfile === userId) notice(`Profilbild konnte nicht geladen werden: ${error.message}`);
+      });
+    }
+    $("#profile-edit-form").hidden = userId !== session.user.id;
+    $("#profile-bio").value = profiles[0].bio || "";
+    $("#profile-avatar-file").value = "";
+    $("#profile-avatar-remove").checked = false;
+  }
+  $("#forum-open-profile").addEventListener("click", () => openProfile(session.user.id).catch((error) => notice(`Profil konnte nicht geladen werden: ${error.message}`)));
+  $("#profile-edit-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const submit = event.currentTarget.querySelector('button[type="submit"]');
+    const file = $("#profile-avatar-file").files[0];
+    const removeAvatar = $("#profile-avatar-remove").checked;
+    if (file && removeAvatar) { notice("Bitte wähle entweder ein neues Profilbild oder das Entfernen des bisherigen Bildes."); return; }
+    const bio = $("#profile-bio").value.trim();
+    const userId = session.user.id;
+    submit.disabled = true;
+    try {
+      if (!await publishWithMedia(file, "für alle Forum-Mitglieder", (id) => rpc("profile_save", { new_bio: bio, target: id, remove_avatar: removeAvatar }), true)) return;
+      await cleanupAfterChange("Profil gespeichert.");
+      if (session?.user.id === userId && profileMode && selectedProfile === userId) await openProfile(userId);
+    } catch (error) { notice(`Profil konnte nicht gespeichert werden: ${error.message}`); }
+    finally { submit.disabled = false; }
+  });
+
+  async function loadGroupConversation() {
+    if (!selectedGroup || !session) return;
+    const group = selectedGroup;
+    const [members, contacts, messages] = await Promise.all([
+      rpc("group_members", { target_group: group.group_id }),
+      rpc("chat_contacts"),
+      api(`/rest/v1/group_chat_messages?select=id,sender,body,media_id,created_at&group_id=eq.${encodeURIComponent(group.group_id)}&order=id.desc&limit=100`),
+    ]);
+    if (!session || selectedGroup?.group_id !== group.group_id) return;
+    $("#group-title").textContent = group.group_name;
+    $("#group-conversation").hidden = false;
+    $("#group-members").textContent = `Mitglieder: ${members.filter((m) => m.status === "accepted").map((m) => m.display_name).join(", ")}`;
+    const owner = session.user.id === group.owner_id;
+    $("#group-invite-controls").hidden = !owner;
+    const invitedIds = new Set(members.map((member) => member.user_id));
+    const friends = contacts.filter((contact) => contact.state === "accepted" && !contact.blocked_by_me && !invitedIds.has(contact.other_id));
+    const select = $("#group-invite-friend");
+    select.replaceChildren();
+    for (const friend of friends) select.add(new Option(friend.display_name, friend.other_id));
+    $("#group-invite").disabled = !friends.length;
+    const newOwner = $("#group-new-owner");
+    newOwner.replaceChildren();
+    for (const member of members.filter((item) => item.status === "accepted" && item.user_id !== session.user.id)) {
+      newOwner.add(new Option(member.display_name, member.user_id));
+    }
+    newOwner.hidden = !owner;
+    $("#group-new-owner-label").hidden = !owner;
+    $("#group-leave").disabled = owner && !newOwner.options.length;
+    const container = $("#group-messages");
+    releaseMedia(container);
+    container.replaceChildren();
+    for (const message of messages.reverse()) {
+      const card = document.createElement("div");
+      card.className = "forum-message";
+      const name = members.find((member) => member.user_id === message.sender)?.display_name || "Ehemaliges Mitglied";
+      card.append(textElement("strong", message.sender === session.user.id ? "Du" : name));
+      card.append(textElement("small", ` · ${new Date(message.created_at).toLocaleString("de-DE")}`));
+      card.append(textElement("p", message.body));
+      if (message.media_id) card.append(mediaHolder(message.media_id));
+      container.append(card);
+    }
+  }
+
+  $("#forum-open-groups").addEventListener("click", () => {
+    showMode(false);
+    groupMode = true;
+    $("#forum-channel-view").hidden = true;
+    $("#group-view").hidden = false;
+    $("#forum-open-channels").classList.remove("active");
+    $("#forum-open-groups").classList.add("active");
+    loadGroups().catch((error) => notice(`Gruppen konnten nicht geladen werden: ${error.message}`));
+  });
+  $("#group-refresh").addEventListener("click", () => loadGroups().catch((error) => notice(error.message)));
+  $("#group-create-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const name = $("#group-name").value.trim();
+    if (!name) return;
+    try {
+      await rpc("group_create", { group_name: name });
+      $("#group-name").value = "";
+      notice("Gruppe erstellt. Öffne sie, um Freunde einzuladen.");
+      await loadGroups();
+    } catch (error) { notice(`Gruppe konnte nicht erstellt werden: ${error.message}`); }
+  });
+  $("#group-invite").addEventListener("click", async () => {
+    if (!selectedGroup || !$("#group-invite-friend").value) return;
+    try {
+      await rpc("group_invite", { target_group: selectedGroup.group_id, friend_id: $("#group-invite-friend").value });
+      notice("Einladung gesendet.");
+      await loadGroupConversation();
+    } catch (error) { notice(`Einladung fehlgeschlagen: ${error.message}`); }
+  });
+  $("#group-leave").addEventListener("click", async () => {
+    if (!selectedGroup || !window.confirm("Möchtest du die Gruppe verlassen?")) return;
+    try {
+      const newOwner = selectedGroup.owner_id === session.user.id ? $("#group-new-owner").value : null;
+      await rpc("group_leave", { target_group: selectedGroup.group_id, new_owner: newOwner });
+      selectedGroup = null;
+      $("#group-conversation").hidden = true;
+      releaseMedia($("#group-messages"));
+      $("#group-messages").replaceChildren();
+      $("#group-message-body").value = "";
+      $("#group-message-media").value = "";
+      notice("Du hast die Gruppe verlassen.");
+      await loadGroups();
+    } catch (error) { notice(`Gruppe konnte nicht verlassen werden: ${error.message}`); }
+  });
+  $("#group-message-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    const body = $("#group-message-body").value.trim();
+    const file = $("#group-message-media").files[0];
+    if (!selectedGroup || (!body && !file)) { notice("Bitte gib eine Nachricht ein oder wähle eine Datei."); return; }
+    const group = selectedGroup;
+    const send = event.currentTarget.querySelector('button[type="submit"]');
+    send.disabled = true;
+    try {
+      if (!await publishWithMedia(file, `für die Mitglieder der Gruppe „${group.group_name}“`, (id) => id
+        ? rpc("media_group_message", { target_group: group.group_id, message_body: body, target_media: id })
+        : rpc("group_send", { target_group: group.group_id, message_body: body }))) return;
+      if (selectedGroup?.group_id === group.group_id) {
+        if ($("#group-message-body").value.trim() === body) $("#group-message-body").value = "";
+        if ($("#group-message-media").files[0] === file) $("#group-message-media").value = "";
+        await loadGroupConversation();
+      }
+      notice("Nachricht gesendet.");
+    } catch (error) { notice(`Nachricht konnte nicht gesendet werden: ${error.message}`); }
+    finally { send.disabled = false; }
+  });
 
   $("#forum-open-channels").addEventListener("click", () => { showMode(false); loadPosts().catch((error) => notice(error.message)); });
   $("#forum-open-private").addEventListener("click", () => {
@@ -409,20 +837,27 @@
     event.preventDefault();
     if (!privateContact) return;
     const body = $("#private-body").value.trim();
-    if (!body) return;
+    const file = $("#private-media").files[0];
+    if (!body && !file) { notice("Bitte gib eine Nachricht ein oder wähle eine Datei."); return; }
     if (share && !$("#private-share-consent").checked) {
       notice("Bitte bestätige ausdrücklich, dass du den ausgewählten Inhalt mit dieser Person teilen möchtest.");
       return;
     }
     const submit = event.currentTarget.querySelector('button[type="submit"]');
+    const contact = privateContact;
+    const shared = share;
     submit.disabled = true;
     try {
-      await rpc("chat_send", { other_id: privateContact.other_id, message_body: body, shared_content: share });
-      $("#private-body").value = "";
-      share = null;
-      updateShare();
+      if (!await publishWithMedia(file, `für ${contact.display_name} und dich`, (id) => id
+        ? rpc("media_direct_message", { other_id: contact.other_id, message_body: body, shared_content: shared, target_media: id })
+        : rpc("chat_send", { other_id: contact.other_id, message_body: body, shared_content: shared }))) return;
+      if (privateContact?.other_id === contact.other_id) {
+        if ($("#private-body").value.trim() === body) $("#private-body").value = "";
+        if ($("#private-media").files[0] === file) $("#private-media").value = "";
+      }
+      if (share === shared) { share = null; updateShare(); }
       notice("Private Nachricht gesendet.");
-      await loadPrivateMessages();
+      if (privateContact?.other_id === contact.other_id) await loadPrivateMessages();
     } catch (error) { notice(`Nachricht konnte nicht gesendet werden: ${error.message}`); }
     finally { submit.disabled = false; }
   });
@@ -496,21 +931,23 @@
   $("#forum-post-form").addEventListener("submit", async (event) => {
     event.preventDefault();
     const body = $("#forum-post-body").value.trim();
-    if (!body) return;
+    const file = $("#forum-post-media").files[0];
+    if (!body && !file) { notice("Bitte gib eine Nachricht ein oder wähle eine Datei."); return; }
     if (share && !$("#forum-share-consent").checked) {
       notice("Bitte bestätige ausdrücklich, dass du den ausgewählten Inhalt teilen möchtest.");
       return;
     }
     const submit = event.currentTarget.querySelector('button[type="submit"]');
+    const targetChannel = channel;
+    const shared = share;
     submit.disabled = true;
     try {
-      await api("/rest/v1/forum_posts", {
-        method: "POST",
-        data: { author_id: session.user.id, channel, body, attachment: share },
-      });
-      $("#forum-post-body").value = "";
-      share = null;
-      updateShare();
+      if (!await publishWithMedia(file, `im Kanal „${targetChannel}“ für alle Forum-Mitglieder`, (id) => id
+        ? rpc("media_post", { target_channel: targetChannel, message_body: body, shared_content: shared, target_media: id })
+        : api("/rest/v1/forum_posts", { method: "POST", data: { author_id: session.user.id, channel: targetChannel, body, attachment: shared } }))) return;
+      if ($("#forum-post-body").value.trim() === body) $("#forum-post-body").value = "";
+      if ($("#forum-post-media").files[0] === file) $("#forum-post-media").value = "";
+      if (share === shared) { share = null; updateShare(); }
       notice("Dein Beitrag wurde veröffentlicht.");
       await loadPosts();
     } catch (error) {
@@ -522,7 +959,12 @@
 
   window.setInterval(() => {
     if (!session || $("#view-forum").hidden || document.hidden || $("#forum-posts").contains(document.activeElement)) return;
-    if (privateMode) {
+    if (document.querySelector("#forum-channel-view:not([hidden]) .forum-media, #private-view:not([hidden]) .forum-media, #group-view:not([hidden]) .forum-media, #forum-channel-view:not([hidden]) [data-media-loading], #private-view:not([hidden]) [data-media-loading], #group-view:not([hidden]) [data-media-loading]")) return;
+    if (profileMode) return;
+    if (groupMode) {
+      if ($("#group-view").contains(document.activeElement) && ["TEXTAREA", "INPUT", "SELECT"].includes(document.activeElement.tagName)) return;
+      loadGroups().catch((error) => notice(`Gruppen konnten nicht aktualisiert werden: ${error.message}`));
+    } else if (privateMode) {
       if ($("#private-view").contains(document.activeElement) && ["TEXTAREA", "INPUT"].includes(document.activeElement.tagName)) return;
       refreshPrivate().catch((error) => notice(`Private Chats konnten nicht aktualisiert werden: ${error.message}`));
     } else loadPosts().catch((error) => notice(`Beiträge konnten nicht aktualisiert werden: ${error.message}`));
