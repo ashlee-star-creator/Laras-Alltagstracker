@@ -4,6 +4,7 @@
   const projectUrl = "https://zilgapigrmgahklbhcbw.supabase.co";
   const storageUploadUrl = "https://zilgapigrmgahklbhcbw.storage.supabase.co";
   const publicKey = "sb_publishable_P9KTDiEDnNG_tRSUAOe_lw_ghH8ALWd";
+  const sessionKey = "mindfulme.forum.session";
   const $ = (selector) => document.querySelector(selector);
   let session = null;
   let admin = false;
@@ -21,6 +22,9 @@
   let profileMode = false;
   let selectedProfile = null;
   let cleanupPromise = null;
+  let sessionVersion = 0;
+  let guestMode = false;
+  let profileSelected = false;
 
   function notice(message) {
     const element = $("#forum-status");
@@ -48,29 +52,73 @@
         throw new Error("Der Forum-Server hat eine ungültige Antwort gesendet.");
       }
     }
-    if (!response.ok) throw new Error(result?.msg || result?.message || result?.error_description || `Serverfehler (${response.status})`);
+    if (!response.ok) {
+      const error = new Error(result?.msg || result?.message || result?.error_description || `Serverfehler (${response.status})`);
+      error.status = response.status;
+      throw error;
+    }
     return result;
   }
 
+  function readSession() {
+    const raw = localStorage.getItem(sessionKey);
+    if (!raw) return null;
+    const value = JSON.parse(raw);
+    if (!value || typeof value.access_token !== "string" || typeof value.refresh_token !== "string"
+      || !Number.isFinite(value.expires_at) || typeof value.user?.id !== "string") {
+      throw new Error("Die gespeicherte Forum-Anmeldung ist ungültig.");
+    }
+    return value;
+  }
+
   function setSession(value) {
-    session = value;
-    if (session) session.expires_at = Math.floor(Date.now() / 1000) + Number(session.expires_in || 3600);
+    if (!value) {
+      session = null;
+      localStorage.removeItem(sessionKey);
+      return;
+    }
+    const stored = {
+      access_token: value.access_token,
+      refresh_token: value.refresh_token,
+      expires_at: value.expires_at || Math.floor(Date.now() / 1000) + Number(value.expires_in || 3600),
+      user: value.user,
+    };
+    if (!stored.access_token || !stored.refresh_token || !Number.isFinite(stored.expires_at) || !stored.user?.id) {
+      throw new Error("Der Forum-Server hat eine unvollständige Anmeldung zurückgegeben.");
+    }
+    localStorage.setItem(sessionKey, JSON.stringify(stored));
+    session = stored;
   }
 
   async function ensureSession() {
     if (!session) throw new Error("Bitte melde dich zuerst im Forum an.");
     if (session.expires_at > Date.now() / 1000 + 60) return;
     if (!refreshPromise) {
-      refreshPromise = request("/auth/v1/token?grant_type=refresh_token", {
-        method: "POST",
-        token: null,
-        data: { refresh_token: session.refresh_token },
-      }).then(setSession).finally(() => { refreshPromise = null; });
+      const refresh = async () => {
+        const saved = readSession();
+        if (!session || !saved || saved.user.id !== session.user.id) throw new Error("Die Forum-Anmeldung wurde beendet.");
+        session = saved;
+        if (saved.expires_at > Date.now() / 1000 + 60) return;
+        const refreshed = await request("/auth/v1/token?grant_type=refresh_token", {
+          method: "POST",
+          token: null,
+          data: { refresh_token: saved.refresh_token },
+        });
+        const current = readSession();
+        if (!session || !current || current.refresh_token !== saved.refresh_token) {
+          throw new Error("Die Forum-Anmeldung wurde während der Aktualisierung geändert.");
+        }
+        setSession({ ...refreshed, expires_at: refreshed.expires_at || Math.floor(Date.now() / 1000) + Number(refreshed.expires_in || 3600) });
+      };
+      refreshPromise = (navigator.locks
+        ? navigator.locks.request("mindfulme.forum.refresh", refresh)
+        : refresh()).finally(() => { refreshPromise = null; });
     }
     await refreshPromise;
   }
 
   async function api(path, options = {}) {
+    if (guestMode) throw new Error("Im Gastbereich ist das Forum nur lesbar.");
     await ensureSession();
     return request(path, options);
   }
@@ -93,14 +141,21 @@
       button.classList.toggle("active", active);
       button.setAttribute("aria-pressed", String(active));
     });
-    const readOnly = channel === "admin" && !admin;
+    const readOnly = guestMode || (channel === "admin" && !admin);
     $("#forum-post-form").hidden = readOnly;
     $("#forum-read-only").hidden = !readOnly;
+    $("#forum-read-only").textContent = guestMode ? "Im Gastbereich kannst du Beiträge und Kommentare lesen, aber nicht schreiben." : "Im Admin-Kanal kann nur die Administration schreiben.";
   }
 
-  function resetMember() {
+  function resetMember(clearStored = true) {
     releaseMedia(document);
-    setSession(null);
+    sessionVersion++;
+    let removed = true;
+    if (clearStored) {
+      session = null;
+      try { localStorage.removeItem(sessionKey); }
+      catch { removed = false; }
+    } else session = null;
     admin = false;
     privateContact = null;
     privateContacts = [];
@@ -128,13 +183,17 @@
     $("#forum-auth").hidden = false;
     $("#forum-posts").replaceChildren();
     $("#forum-auth-form").reset();
+    $("#forum-forget-session").hidden = true;
+    return removed;
   }
 
-  async function openMember(auth) {
-    setSession(auth);
+  async function openMember(auth, restoring = false) {
+    const version = ++sessionVersion;
     try {
+      setSession(auth);
       const user = session.user;
       const profiles = await api(`/rest/v1/forum_profiles?select=display_name&user_id=eq.${encodeURIComponent(user.id)}`);
+      if (version !== sessionVersion) return;
       let name = profiles[0]?.display_name;
       if (!name) {
         name = ($("#forum-display-name").value || user.user_metadata?.display_name || "").trim();
@@ -142,6 +201,7 @@
         await api("/rest/v1/forum_profiles", { method: "POST", data: { user_id: user.id, display_name: name } });
       }
       admin = await api("/rest/v1/rpc/is_forum_admin", { method: "POST", data: {} });
+      if (version !== sessionVersion) return;
       $("#forum-welcome").textContent = `Angemeldet als ${name}`;
       $("#forum-auth").hidden = true;
       $("#forum-member").hidden = false;
@@ -152,7 +212,7 @@
       try { await cleanupMedia(); }
       catch (error) { notice(`Nicht mehr benötigte Dateien konnten nicht bereinigt werden: ${error.message}`); }
     } catch (error) {
-      resetMember();
+      if (version === sessionVersion) resetMember(!restoring || error.status === 400 || error.status === 401);
       throw error;
     }
   }
@@ -181,8 +241,9 @@
   }
 
   async function showAttachment(id, container) {
-    const items = await api(`/rest/v1/forum_posts?id=eq.${encodeURIComponent(id)}&select=attachment`);
-    const attachment = items[0]?.attachment;
+    const attachment = guestMode
+      ? await request("/rest/v1/rpc/public_forum_attachment", { method: "POST", token: null, data: { target_id: id } })
+      : (await api(`/rest/v1/forum_posts?id=eq.${encodeURIComponent(id)}&select=attachment`))[0]?.attachment;
     if (!attachment || typeof attachment.title !== "string" || typeof attachment.details !== "object") {
       throw new Error("Der geteilte Inhalt ist nicht verfügbar oder ungültig.");
     }
@@ -223,8 +284,8 @@
     for (const post of posts) {
       const card = document.createElement("article");
       card.className = "panel module-card forum-post";
-      const author = post.profile?.display_name || "Forum-Mitglied";
-      card.append(button(author, async () => openProfile(post.author_id)));
+      const author = post.display_name || post.profile?.display_name || "Forum-Mitglied";
+      card.append(guestMode ? textElement("strong", author) : button(author, async () => openProfile(post.author_id)));
       card.append(textElement("small", ` · ${new Date(post.created_at).toLocaleString("de-DE")}`));
       card.append(textElement("p", post.body, "forum-message"));
       if (post.media_id) card.append(mediaHolder(post.media_id));
@@ -233,22 +294,22 @@
         attachment.append(button("Geteilten Inhalt anzeigen", () => showAttachment(post.id, attachment)));
         card.append(attachment);
       }
-      if (admin || post.author_id === session.user.id) {
+      if (!guestMode && (admin || post.author_id === session.user.id)) {
         card.append(button("Beitrag löschen", () => removeItem("forum_posts", post.id)));
       }
       const thread = document.createElement("div");
       thread.className = "forum-comments";
       for (const comment of comments.filter((item) => item.post_id === post.id)) {
         const row = document.createElement("div");
-        row.append(textElement("strong", `${comment.profile?.display_name || "Forum-Mitglied"}: `));
+        row.append(textElement("strong", `${comment.display_name || comment.profile?.display_name || "Forum-Mitglied"}: `));
         row.append(textElement("span", comment.body));
-        if (admin || comment.author_id === session.user.id) {
+        if (!guestMode && (admin || comment.author_id === session.user.id)) {
           row.append(button("Kommentar löschen", () => removeItem("forum_comments", comment.id)));
         }
         thread.append(row);
       }
       card.append(thread);
-      if (channel !== "admin" || admin) {
+      if (!guestMode && (channel !== "admin" || admin)) {
         const form = document.createElement("form");
         form.className = "form-stack";
         const input = document.createElement("textarea");
@@ -284,18 +345,23 @@
   }
 
   async function loadPosts() {
-    if (!session || loading) return;
+    if ((!session && !guestMode) || loading) return;
     loading = true;
     const selected = channel;
+    const guest = guestMode;
     try {
-      const posts = await api(`/rest/v1/forum_posts?select=id,author_id,body,created_at,has_attachment,media_id,profile:forum_profiles(display_name)&channel=eq.${encodeURIComponent(selected)}&order=created_at.desc,id.desc&limit=50`);
+      const posts = guest
+        ? await request("/rest/v1/rpc/public_forum_posts", { method: "POST", token: null, data: { target_channel: selected } })
+        : await api(`/rest/v1/forum_posts?select=id,author_id,body,created_at,has_attachment,media_id,profile:forum_profiles(display_name)&channel=eq.${encodeURIComponent(selected)}&order=created_at.desc,id.desc&limit=50`);
       const ids = posts.map((post) => post.id);
-      const comments = ids.length ? await api(`/rest/v1/forum_comments?select=id,post_id,author_id,body,created_at,profile:forum_profiles(display_name)&post_id=in.(${ids.join(",")})&order=created_at.asc,id.asc&limit=1000`) : [];
-      if (session && channel === selected) renderPosts(posts, comments);
+      const comments = !ids.length ? [] : guest
+        ? await request("/rest/v1/rpc/public_forum_comments", { method: "POST", token: null, data: { target_channel: selected } })
+        : await api(`/rest/v1/forum_comments?select=id,post_id,author_id,body,created_at,profile:forum_profiles(display_name)&post_id=in.(${ids.join(",")})&order=created_at.asc,id.asc&limit=1000`);
+      if ((session || guestMode) && guestMode === guest && channel === selected) renderPosts(posts, comments);
     } finally {
       loading = false;
     }
-    if (session && channel !== selected) await loadPosts();
+    if ((session || guestMode) && (channel !== selected || guestMode !== guest)) await loadPosts();
   }
 
   function showMode(isPrivate) {
@@ -332,8 +398,11 @@
     if (file.name.length > 255) throw new Error("Der Dateiname darf höchstens 255 Zeichen lang sein.");
   }
 
-  async function storageRequest(path, { method = "GET", headers = {}, body } = {}) {
-    await ensureSession();
+  async function storageRequest(path, { method = "GET", headers = {}, body, publicRead = false } = {}) {
+    if (!publicRead) {
+      if (guestMode) throw new Error("Im Gastbereich ist das Forum nur lesbar.");
+      await ensureSession();
+    }
     const url = new URL(path, projectUrl);
     if (![new URL(projectUrl).origin, new URL(storageUploadUrl).origin].includes(url.origin) || !url.pathname.startsWith("/storage/v1/")) {
       throw new Error("Ungültige Adresse des Dateispeichers.");
@@ -342,7 +411,7 @@
       method,
       redirect: "error",
       cache: "no-store",
-      headers: { apikey: publicKey, Authorization: `Bearer ${session.access_token}`, ...headers },
+      headers: { apikey: publicKey, ...(!publicRead ? { Authorization: `Bearer ${session.access_token}` } : {}), ...headers },
       ...(body === undefined ? {} : { body }),
     });
     if (!response.ok) {
@@ -459,15 +528,18 @@
     holder.dataset.currentMedia = id;
     holder.dataset.mediaLoading = "true";
     try {
+      const guest = guestMode;
       const user = session?.user.id;
-      const rows = await rpc("media_info", { target: id });
+      const rows = guest
+        ? await request("/rest/v1/rpc/public_forum_media_info", { method: "POST", token: null, data: { target: id } })
+        : await rpc("media_info", { target: id });
       const info = rows[0];
       if (!info || info.object_name !== id || !mediaTypes.has(info.mime)) {
         throw new Error("Die Datei ist nicht verfügbar oder ungültig.");
       }
-      const response = await storageRequest(`/storage/v1/object/authenticated/${mediaBucket}/${encodeURIComponent(id)}`);
+      const response = await storageRequest(`/storage/v1/object/authenticated/${mediaBucket}/${encodeURIComponent(id)}`, { publicRead: guest });
       const blob = await response.blob();
-      if (!session || session.user.id !== user || !holder.isConnected || holder.dataset.currentMedia !== id) return;
+      if (guestMode !== guest || (!guest && (!session || session.user.id !== user)) || !holder.isConnected || holder.dataset.currentMedia !== id) return;
       if (blob.size !== info.byte_size) throw new Error("Die Datei wurde unvollständig geladen.");
       const url = URL.createObjectURL(blob);
       const media = document.createElement(info.mime.startsWith("image/") ? "img" : "video");
@@ -901,16 +973,22 @@
     }
   });
 
-  $("#forum-logout").addEventListener("click", async () => {
-    try {
-      await api("/auth/v1/logout", { method: "POST" });
-      notice("Du bist vom Forum abgemeldet.");
-    } catch (error) {
-      notice(`Du bist auf dieser Seite abgemeldet. Die Abmeldung beim Server ist fehlgeschlagen: ${error.message}`);
-    } finally {
-      resetMember();
+  async function logout() {
+    let token = session?.access_token;
+    if (!token) {
+      try { token = readSession()?.access_token; }
+      catch { /* The local session can still be removed if it is unreadable. */ }
     }
-  });
+    const removed = resetMember();
+    try {
+      if (token) await request("/auth/v1/logout", { method: "POST", token });
+      notice(removed ? "Du bist vom Forum abgemeldet." : "Die gespeicherte Anmeldung konnte nicht entfernt werden. Bitte lösche die Websitedaten im Browser.");
+    } catch (error) {
+      notice(`Du bist auf dieser Seite abgemeldet. Die Abmeldung beim Server ist fehlgeschlagen: ${error.message}${removed ? "" : " Die gespeicherte Anmeldung konnte nicht entfernt werden; bitte lösche die Websitedaten im Browser."}`);
+    }
+  }
+  $("#forum-logout").addEventListener("click", logout);
+  $("#forum-forget-session").addEventListener("click", logout);
 
   document.querySelectorAll("[data-forum-channel]").forEach((element) => {
     element.addEventListener("click", () => {
@@ -934,7 +1012,7 @@
     const file = $("#forum-post-media").files[0];
     if (!body && !file) { notice("Bitte gib eine Nachricht ein oder wähle eine Datei."); return; }
     if (share && !$("#forum-share-consent").checked) {
-      notice("Bitte bestätige ausdrücklich, dass du den ausgewählten Inhalt teilen möchtest.");
+      notice("Bitte bestätige ausdrücklich, dass du den ausgewählten Inhalt öffentlich teilen möchtest.");
       return;
     }
     const submit = event.currentTarget.querySelector('button[type="submit"]');
@@ -942,7 +1020,7 @@
     const shared = share;
     submit.disabled = true;
     try {
-      if (!await publishWithMedia(file, `im Kanal „${targetChannel}“ für alle Forum-Mitglieder`, (id) => id
+      if (!await publishWithMedia(file, `im Kanal „${targetChannel}“ öffentlich`, (id) => id
         ? rpc("media_post", { target_channel: targetChannel, message_body: body, shared_content: shared, target_media: id })
         : api("/rest/v1/forum_posts", { method: "POST", data: { author_id: session.user.id, channel: targetChannel, body, attachment: shared } }))) return;
       if ($("#forum-post-body").value.trim() === body) $("#forum-post-body").value = "";
@@ -957,8 +1035,57 @@
     }
   });
 
+  window.addEventListener("storage", (event) => {
+    if (event.key !== sessionKey && event.key !== null) return;
+    if (!profileSelected || guestMode) return;
+    try {
+      const saved = readSession();
+      if (!saved) {
+        if (session) { resetMember(false); notice("Du wurdest auf diesem Gerät vom Forum abgemeldet."); }
+      } else if (session?.user.id === saved.user.id) {
+        session = saved;
+      } else {
+        restoreMember(saved);
+      }
+    } catch (error) {
+      notice(`Forum-Anmeldung konnte nicht gelesen werden: ${error.message}`);
+    }
+  });
+
+  function restoreMember(saved) {
+    openMember(saved, true).catch((error) => {
+      try { $("#forum-forget-session").hidden = !readSession(); }
+      catch { $("#forum-forget-session").hidden = false; }
+      notice(`Forum-Anmeldung konnte nicht wiederhergestellt werden: ${error.message}`);
+    });
+  }
+
+  window.addEventListener("mindfulme-profile", (event) => {
+    profileSelected = true;
+    guestMode = event.detail === "guest";
+    for (const selector of ["#forum-logout", "#forum-open-private", "#forum-open-groups", "#forum-open-profile"]) {
+      $(selector).hidden = guestMode;
+    }
+    if (guestMode) {
+      resetMember(false);
+      $("#forum-auth").hidden = true;
+      $("#forum-member").hidden = false;
+      $("#forum-welcome").textContent = "Gast Lara – Forum nur lesen";
+      updateChannel();
+      loadPosts().catch((error) => notice(`Forum konnte nicht geladen werden: ${error.message}`));
+      return;
+    }
+    try {
+      const saved = readSession();
+      if (saved) restoreMember(saved);
+    } catch (error) {
+      $("#forum-forget-session").hidden = false;
+      notice(`Forum-Anmeldung konnte nicht gelesen werden: ${error.message}`);
+    }
+  });
+
   window.setInterval(() => {
-    if (!session || $("#view-forum").hidden || document.hidden || $("#forum-posts").contains(document.activeElement)) return;
+    if ((!session && !guestMode) || $("#view-forum").hidden || document.hidden || $("#forum-posts").contains(document.activeElement)) return;
     if (document.querySelector("#forum-channel-view:not([hidden]) .forum-media, #private-view:not([hidden]) .forum-media, #group-view:not([hidden]) .forum-media, #forum-channel-view:not([hidden]) [data-media-loading], #private-view:not([hidden]) [data-media-loading], #group-view:not([hidden]) [data-media-loading]")) return;
     if (profileMode) return;
     if (groupMode) {

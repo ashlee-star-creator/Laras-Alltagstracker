@@ -8,8 +8,8 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <title>MindfulMe</title>
     <link rel="stylesheet" href="styles.css?v=profiles-groups-media-1">
-    <script src="app.js" defer></script>
-    <script src="forum.js?v=profiles-groups-media-1" defer></script>
+    <script src="app.js?v=public-forum-1" defer></script>
+    <script src="forum.js?v=forum-session-1" defer></script>
   </head>
   <body>
     <main id="profile-screen" class="profile-screen">
@@ -427,16 +427,18 @@
         </section>
 
         <section class="view" id="view-forum" aria-labelledby="forum-title" hidden>
-          <div class="page-intro"><p class="eyebrow">MITEINANDER</p><h1 id="forum-title">Forum</h1><p>Tausche dich in Kanälen aus. Nur angemeldete Mitglieder können Beiträge lesen.</p></div>
+          <div class="page-intro"><p class="eyebrow">MITEINANDER</p><h1 id="forum-title">Forum</h1><p>Forum-Beiträge und ihre Anhänge sind öffentlich lesbar. Zum Schreiben benötigst du ein Forum-Konto.</p></div>
           <p id="forum-status" class="storage-notice" role="status" hidden></p>
           <article id="forum-auth" class="panel module-card narrow-panel">
             <h2>Forum-Konto</h2>
             <p class="forum-copy">Das Forum-Konto ist unabhängig von deinem lokalen Tracker-Profil. Deine Tracker-Daten werden nicht automatisch hochgeladen. Beiträge aus dem Gastbereich bleiben im Forum erhalten, bis sie dort gelöscht werden.</p>
+            <p class="forum-copy">Du bleibst auf diesem Gerät angemeldet, bis du dich abmeldest. Andere Personen mit Zugriff auf dieses Browserprofil können dein Forum-Konto nutzen.</p>
             <form id="forum-auth-form" class="form-stack">
               <label for="forum-email">E-Mail-Adresse</label><input id="forum-email" type="email" autocomplete="email" required>
               <label for="forum-password">Passwort</label><input id="forum-password" type="password" autocomplete="current-password" required>
               <label for="forum-display-name">Anzeigename (für neue Konten)</label><input id="forum-display-name" maxlength="40" autocomplete="nickname">
               <div class="forum-actions"><button type="submit" class="button button-primary">Anmelden</button><button type="button" class="button button-secondary" id="forum-signup">Konto erstellen</button></div>
+              <button type="button" class="button button-secondary" id="forum-forget-session" hidden>Gespeicherte Anmeldung entfernen</button>
             </form>
           </article>
           <div id="forum-member" hidden>
@@ -455,7 +457,7 @@
               <button type="button" class="button button-secondary" data-forum-channel="plaene">Pläne</button>
               <button type="button" class="button button-secondary" data-forum-channel="admin">Admin-Ankündigungen</button>
             </div>
-            <p class="forum-copy">Beiträge und Dateien sind für alle angemeldeten Mitglieder sichtbar. Teile Gesundheitsdaten nur, wenn du das ausdrücklich möchtest. Lade Dateien anderer nur herunter, wenn du ihnen vertraust.</p>
+            <p class="forum-copy">Beiträge und Dateien sind öffentlich sichtbar, auch ohne Konto. Teile Gesundheitsdaten nur, wenn du das ausdrücklich möchtest. Lade Dateien anderer nur herunter, wenn du ihnen vertraust.</p>
             <form id="forum-post-form" class="panel module-card form-stack">
               <label for="forum-post-body">Deine Nachricht</label><textarea id="forum-post-body" maxlength="4000" rows="3"></textarea>
               <label for="forum-post-media">Foto oder Video (Bilder bis 5 MB, Videos bis 25 MB)</label>
@@ -463,7 +465,7 @@
               <div id="forum-share-preview" hidden>
                 <strong>Ausgewählter Inhalt:</strong><pre id="forum-share-text" class="plan-content"></pre>
                 <button type="button" class="button button-secondary" id="forum-share-clear">Auswahl entfernen</button>
-                <label class="forum-consent"><input type="checkbox" id="forum-share-consent"> Ich möchte diesen Inhalt einschließlich etwaiger Datei mit allen angemeldeten Mitgliedern teilen.</label>
+                <label class="forum-consent"><input type="checkbox" id="forum-share-consent"> Ich möchte diesen Inhalt einschließlich etwaiger Datei öffentlich teilen.</label>
               </div>
               <button type="submit" class="button button-primary">Beitrag veröffentlichen</button>
             </form>

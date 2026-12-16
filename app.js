@@ -1132,6 +1132,7 @@
 
     function openProfile(kind, name) {
       profile = kind;
+      window.dispatchEvent(new CustomEvent("mindfulme-profile", { detail: kind }));
       storageAvailable = true;
       $("#storage-notice").hidden = true;
       $("#profile-screen").hidden = true;
