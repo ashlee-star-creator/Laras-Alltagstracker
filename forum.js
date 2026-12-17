@@ -5,6 +5,9 @@
   const storageUploadUrl = "https://zilgapigrmgahklbhcbw.storage.supabase.co";
   const publicKey = "sb_publishable_P9KTDiEDnNG_tRSUAOe_lw_ghH8ALWd";
   const sessionKey = "mindfulme.forum.session";
+  const protectedAdminId = "24f73baf-7fe1-4f29-b992-0d5d1515b341";
+  const ownerAccountIds = new Set([protectedAdminId, "2566e39a-7fb3-4f2d-9313-5c53bc11e506"]);
+  const ownerSessionsKey = "mindfulme.forum.owner-sessions";
   const $ = (selector) => document.querySelector(selector);
   let session = null;
   let admin = false;
@@ -92,6 +95,37 @@
     }
     localStorage.setItem(sessionKey, JSON.stringify(stored));
     session = stored;
+    const raw = localStorage.getItem(ownerSessionsKey);
+    if (raw && ownerAccountIds.has(stored.user.id)) {
+      const saved = JSON.parse(raw);
+      saved[stored.user.id] = stored;
+      localStorage.setItem(ownerSessionsKey, JSON.stringify(saved));
+    }
+  }
+
+  function linkedOwnerSessions() {
+    const raw = localStorage.getItem(ownerSessionsKey);
+    if (!raw) return {};
+    const saved = JSON.parse(raw);
+    if (!saved || typeof saved !== "object" || Array.isArray(saved)) throw new Error("Die gespeicherten Konten sind ungültig.");
+    for (const [id, value] of Object.entries(saved)) {
+      if (!ownerAccountIds.has(id) || value?.user?.id !== id
+        || typeof value.access_token !== "string" || typeof value.refresh_token !== "string"
+        || !Number.isFinite(value.expires_at)) throw new Error("Die gespeicherten Konten sind ungültig.");
+    }
+    return saved;
+  }
+
+  function updateAccountSwitch() {
+    const allowed = !!session && ownerAccountIds.has(session.user.id);
+    $("#account-switch-controls").hidden = !allowed;
+    $("#account-link-form").hidden = true;
+    $("#account-link-form").reset();
+    if (!allowed) return;
+    const saved = linkedOwnerSessions();
+    const otherId = [...ownerAccountIds].find((id) => id !== session.user.id);
+    $("#account-switch").hidden = !saved[otherId];
+    $("#account-link").hidden = !!saved[otherId];
   }
 
   async function ensureSession() {
@@ -192,6 +226,9 @@
     $("#inbox-count").textContent = "";
     $("#inbox-list").replaceChildren();
     inboxSignature = "";
+    $("#account-switch-controls").hidden = true;
+    $("#account-link-form").hidden = true;
+    $("#account-link-form").reset();
     return removed;
   }
 
@@ -211,6 +248,7 @@
       admin = await api("/rest/v1/rpc/is_forum_admin", { method: "POST", data: {} });
       if (version !== sessionVersion) return;
       $("#forum-welcome").textContent = `Angemeldet als ${name}`;
+      updateAccountSwitch();
       $("#forum-auth").hidden = true;
       $("#forum-member").hidden = false;
       $("#forum-password").value = "";
@@ -577,24 +615,34 @@
     }
   });
 
-  async function disablePush(savedToken = null) {
+  async function disablePush(savedToken = null, linkedTokens = []) {
     if (!pushSupported()) return;
     const registration = await navigator.serviceWorker.getRegistration("./");
     const subscription = await registration?.pushManager.getSubscription();
     if (!subscription) return;
-    let serverError = null;
-    try {
-      if (session) await rpc("forum_push_unsubscribe", { target_endpoint: subscription.endpoint });
-      else if (savedToken) await request("/rest/v1/rpc/forum_push_unsubscribe", {
-        method: "POST", token: savedToken, data: { target_endpoint: subscription.endpoint },
-      });
-      else throw new Error("Keine Forum-Anmeldung für die Server-Abmeldung verfügbar.");
-    } catch (error) {
-      serverError = error;
+    const errors = [];
+    if (session) {
+      try { await rpc("forum_push_unsubscribe", { target_endpoint: subscription.endpoint }); }
+      catch (error) { errors.push(error.message); }
+    } else if (savedToken) {
+      try {
+        await request("/rest/v1/rpc/forum_push_unsubscribe", {
+          method: "POST", token: savedToken, data: { target_endpoint: subscription.endpoint },
+        });
+      } catch (error) { errors.push(error.message); }
+    } else {
+      errors.push("Keine Forum-Anmeldung für die Server-Abmeldung verfügbar.");
+    }
+    for (const token of linkedTokens) {
+      try {
+        await request("/rest/v1/rpc/forum_push_unsubscribe", {
+          method: "POST", token, data: { target_endpoint: subscription.endpoint },
+        });
+      } catch (error) { errors.push(error.message); }
     }
     const removed = await subscription.unsubscribe();
     if (!removed) throw new Error("Die Push-Anmeldung konnte im Browser nicht entfernt werden.");
-    if (serverError) throw new Error(`Die Browser-Anmeldung wurde entfernt, aber die Server-Abmeldung ist fehlgeschlagen: ${serverError.message}`);
+    if (errors.length) throw new Error(`Die Browser-Anmeldung wurde entfernt, aber die Server-Abmeldung ist fehlgeschlagen: ${errors.join("; ")}`);
   }
 
   $("#push-disable").addEventListener("click", async () => {
@@ -602,7 +650,11 @@
     submit.disabled = true;
     try {
       if (!pushSupported()) throw new Error("Push-Mitteilungen werden hier nicht unterstützt.");
-      await disablePush();
+      const activeId = session?.user.id;
+      const linkedTokens = Object.values(linkedOwnerSessions())
+        .filter((value) => value.user.id !== activeId)
+        .map((value) => value.access_token);
+      await disablePush(null, linkedTokens);
       notice("Push-Mitteilungen sind auf diesem Gerät deaktiviert.");
     } catch (error) {
       notice(`Push-Mitteilungen konnten nicht vollständig deaktiviert werden: ${error.message}`);
@@ -858,7 +910,7 @@
             await rpc("chat_remove", { other_id: contact.other_id });
             await refreshPrivate();
           }));
-          row.append(button("Blockieren", async () => {
+          if (contact.other_id !== protectedAdminId) row.append(button("Blockieren", async () => {
             if (!window.confirm("Person blockieren? Der Chat und die Freundschaft werden für beide gesperrt.")) return;
             await rpc("chat_block", { other_id: contact.other_id, blocked_state: true });
             await refreshPrivate();
@@ -1191,6 +1243,53 @@
     }
   });
 
+  $("#account-link").addEventListener("click", () => { $("#account-link-form").hidden = false; });
+  $("#account-link-cancel").addEventListener("click", () => {
+    $("#account-link-form").reset();
+    $("#account-link-form").hidden = true;
+  });
+  $("#account-link-form").addEventListener("submit", async (event) => {
+    event.preventDefault();
+    if (!session || !ownerAccountIds.has(session.user.id) || !event.currentTarget.reportValidity()) return;
+    const owner = session.user.id;
+    const version = sessionVersion;
+    const submit = event.currentTarget.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    try {
+      await ensureSession();
+      const auth = await request("/auth/v1/token?grant_type=password", {
+        method: "POST", token: null,
+        data: { email: $("#account-link-email").value.trim(), password: $("#account-link-password").value },
+      });
+      if (!session || session.user.id !== owner || sessionVersion !== version) throw new Error("Das aktive Konto wurde geändert.");
+      if (!ownerAccountIds.has(auth.user?.id) || auth.user.id === owner) throw new Error("Bitte melde das andere vorgesehene Konto an.");
+      if (!auth.access_token || !auth.refresh_token) throw new Error("Die Anmeldung ist unvollständig.");
+      const other = {
+        access_token: auth.access_token, refresh_token: auth.refresh_token,
+        expires_at: auth.expires_at || Math.floor(Date.now() / 1000) + Number(auth.expires_in || 3600),
+        user: auth.user,
+      };
+      if (!Number.isFinite(other.expires_at)) throw new Error("Die Anmeldung ist unvollständig.");
+      localStorage.setItem(ownerSessionsKey, JSON.stringify({ [owner]: session, [other.user.id]: other }));
+      updateAccountSwitch();
+      notice("Beide Konten sind auf diesem Gerät angemeldet. Du kannst jetzt wechseln.");
+    } catch (error) { notice(`Das andere Konto konnte nicht angemeldet werden: ${error.message}`); }
+    finally { $("#account-link-password").value = ""; submit.disabled = false; }
+  });
+  $("#account-switch").addEventListener("click", async () => {
+    if (!session || !ownerAccountIds.has(session.user.id)) return;
+    if (!window.confirm("Beim Kontowechsel werden ungesendete Entwürfe im Forum verworfen. Fortfahren?")) return;
+    try {
+      await ensureSession();
+      const otherId = [...ownerAccountIds].find((id) => id !== session.user.id);
+      const other = linkedOwnerSessions()[otherId];
+      if (!other) throw new Error("Bitte melde das andere Konto erneut an.");
+      resetMember(false);
+      await openMember(other);
+      notice("Das Forum-Konto wurde gewechselt.");
+    } catch (error) { notice(`Kontowechsel nicht möglich: ${error.message}`); }
+  });
+
   $("#forum-signup").addEventListener("click", async () => {
     const form = $("#forum-auth-form");
     if (!form.reportValidity()) return;
@@ -1224,22 +1323,31 @@
   });
 
   async function logout() {
+    let linked = {};
+    let linkedError = "";
+    try { linked = linkedOwnerSessions(); }
+    catch (error) { linkedError = ` Gespeicherte Konten konnten nicht gelesen werden: ${error.message}`; }
     let token = session?.access_token;
     if (!token) {
       try { token = readSession()?.access_token; }
       catch { /* The local session can still be removed if it is unreadable. */ }
     }
     let pushError = null;
-    try { await disablePush(token); }
+    const linkedTokens = Object.values(linked)
+      .filter((value) => value.user.id !== session?.user.id)
+      .map((value) => value.access_token);
+    try { await disablePush(session ? null : token, linkedTokens); }
     catch (error) { pushError = error; }
     token = session?.access_token || token;
     const removed = resetMember();
-    try {
-      if (token) await request("/auth/v1/logout", { method: "POST", token });
-      notice(`${removed ? "Du bist vom Forum abgemeldet." : "Die gespeicherte Anmeldung konnte nicht entfernt werden. Bitte lösche die Websitedaten im Browser."}${pushError ? ` Push konnte nicht vollständig deaktiviert werden: ${pushError.message}` : ""}`);
-    } catch (error) {
-      notice(`Du bist auf dieser Seite abgemeldet. Die Abmeldung beim Server ist fehlgeschlagen: ${error.message}${removed ? "" : " Die gespeicherte Anmeldung konnte nicht entfernt werden; bitte lösche die Websitedaten im Browser."}${pushError ? ` Push konnte nicht vollständig deaktiviert werden: ${pushError.message}` : ""}`);
+    try { localStorage.removeItem(ownerSessionsKey); }
+    catch { linkedError += " Die gespeicherten Konten konnten nicht entfernt werden."; }
+    const tokens = [token, ...Object.values(linked).filter((saved) => saved.user.id !== activeId).map((saved) => saved.access_token)].filter(Boolean);
+    for (const savedToken of new Set(tokens)) {
+      try { await request("/auth/v1/logout", { method: "POST", token: savedToken }); }
+      catch (error) { linkedError += ` Eine serverseitige Abmeldung ist fehlgeschlagen: ${error.message}`; }
     }
+    notice(`${removed ? "Du bist vom Forum abgemeldet." : "Die gespeicherte Anmeldung konnte nicht entfernt werden. Bitte lösche die Websitedaten im Browser."}${pushError ? ` Push konnte nicht vollständig deaktiviert werden: ${pushError.message}` : ""}${linkedError}`);
   }
   $("#forum-logout").addEventListener("click", logout);
   $("#forum-forget-session").addEventListener("click", logout);
